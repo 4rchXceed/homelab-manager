@@ -334,3 +334,8 @@ Fixed a bug in user var var provider default value
   - Generator Base Registry
   - Generator Registry
   - Replace Generator
+
+## LAST: 166a75f14f0a9ac53e411a3a21a10faaeed3bff1
+Added unittests for agents db and backups db
+
++ Started setup fn for services db
