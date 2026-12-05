@@ -346,3 +346,8 @@ Finished Turso DB unittests.
 What was done:
 - Services DB
 - User Vars DB
+
+## LAST: 65458b174dbcf7d8caa71cf73a46e3807adeae07
+Finished agent repository + certgen unittests.
+
+Decision: I will not write the integration tests now, but only when the project is finished, since a lot of things will change.
