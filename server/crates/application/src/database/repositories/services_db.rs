@@ -6,7 +6,7 @@ use domain::services::service::Service;
 pub trait ServicesDb: Send + Sync {
     async fn ensure_service(&self, service: ServiceConfig) -> Result<Service, String>;
 
-    async fn update_agent_id_for(
+    async fn update_agent_for(
         &self,
         service_id: String,
         agent_host_id: String,

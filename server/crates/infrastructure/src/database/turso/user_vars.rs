@@ -135,7 +135,10 @@ impl UserVarsDb for TursoUserVarsDb {
         var_id: String,
         dependencies: Vec<String>,
     ) -> Result<(), String> {
-        trace!("Saving dependencies for var: {var_id}");
+        trace!(
+            "Saving {} dependencies for var: {var_id}",
+            dependencies.len()
+        );
 
         let conn = self
             .connection
@@ -155,6 +158,25 @@ impl UserVarsDb for TursoUserVarsDb {
 
         // Insert new dependencies
         for service_id in dependencies {
+            let mut rows = conn
+                .query(sql!(get_services_ids), (service_id.clone(),))
+                .await
+                .map_err(|e| format!("Failed to get service id for {}: {}", service_id, e))?;
+
+            let first_row = rows
+                .next()
+                .await
+                .map_err(|e| format!("Failed to get first row while getting service_id: {}", e))?;
+
+            if first_row.is_none() {
+                return Err(format!("Service with id_str {} not found", service_id));
+            }
+
+            let service_id: u64 = first_row
+                .unwrap()
+                .get(0)
+                .map_err(|e| format!("Failed to get service id from row: {}", e))?;
+
             conn.execute(sql!(add_var_dep), (service_id, variable_id))
                 .await
                 .map_err(|e| format!("Failed to insert dependency: {}", e))?;

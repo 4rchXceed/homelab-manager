@@ -207,7 +207,7 @@ impl ServicesRepository for InMemoryServicesRepository {
                 .ok_or(format!("Service with ID: {} not found", service_id))?;
 
             self.services_db
-                .update_agent_id_for(service.id.clone(), agent_id.clone())
+                .update_agent_for(service.id.clone(), agent_id.clone())
                 .await
                 .map_err(|e| format!("Failed to ensure service into db: {}", e))?;
 

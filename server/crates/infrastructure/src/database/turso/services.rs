@@ -75,6 +75,17 @@ impl TursoServicesDb {
 
         return Ok(service);
     }
+
+    async fn service_exists(&self, conn: Connection, service_id: String) -> Result<bool, String> {
+        let mut rows = conn
+            .query(sql!(get_service_fields), (service_id,))
+            .await
+            .map_err(|e| e.to_string())?;
+
+        let service_exists = rows.next().await.map_err(|e| e.to_string())?.is_some();
+
+        return Ok(service_exists);
+    }
 }
 
 #[async_trait]
@@ -103,7 +114,7 @@ impl ServicesDb for TursoServicesDb {
         return Ok(service);
     }
 
-    async fn update_agent_id_for(
+    async fn update_agent_for(
         &self,
         service_id: String,
         agent_host_id: String,
@@ -125,6 +136,14 @@ impl ServicesDb for TursoServicesDb {
             .ok_or("Agent not found in database")?;
 
         let agent_host_id = row.get::<u64>(0).map_err(|e| e.to_string())?;
+
+        if !self
+            .service_exists(conn.clone(), service_id.clone())
+            .await
+            .map_err(|e| format!("Failed to check if service already exists in the db: {e}"))?
+        {
+            return Err(String::from("Service not found"));
+        }
 
         conn.execute(sql!(update_service_agent_id), (agent_host_id, service_id))
             .await

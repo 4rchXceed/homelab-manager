@@ -339,3 +339,10 @@ Fixed a bug in user var var provider default value
 Added unittests for agents db and backups db
 
 + Started setup fn for services db
+
+## LAST: 905f6803cabd5129e7523bfb3de158c265d9e537
+Finished Turso DB unittests.
+
+What was done:
+- Services DB
+- User Vars DB

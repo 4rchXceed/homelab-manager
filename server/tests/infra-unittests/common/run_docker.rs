@@ -18,10 +18,7 @@ pub async fn run_commands_in_docker(
     let script_dir = TempDir::new("homelab_mgr_agent").expect("Failed to create temp dir");
 
     #[cfg(windows)]
-    let script_path = script_dir.path().join(match sandboxed {
-        true => "script.sh",
-        false => "script.bat",
-    });
+    let script_path = script_dir.path().join("script.sh");
     #[cfg(not(windows))]
     let script_path = script_dir.path().join("script.sh");
 
@@ -48,7 +45,7 @@ pub async fn run_commands_in_docker(
     //     .canonicalize()
     //     .map_err(|e| CommandError::CouldNotMakeAbsolutePath(e.to_string()))?;
 
-    let relative_folder_path = if folder_path.starts_with("./") || folder_path.starts_with("/") {
+    let relative_folder_path = if folder_path.starts_with("./") || folder_path.starts_with("/") || folder_path.starts_with("C:") {
         folder_path
     } else {
         format!("./{}", folder_path)
