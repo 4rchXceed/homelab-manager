@@ -351,3 +351,12 @@ What was done:
 Finished agent repository + certgen unittests.
 
 Decision: I will not write the integration tests now, but only when the project is finished, since a lot of things will change.
+
+## LAST: 94aa3d0b00f3f5c113d3d90780864d7206e0e166
+LICENSE + ip var provider
+Added LICENSE (MIT)
+Added ip var provider + unittests for it
+Added unittests for `ServicesRepository.reload()`
+Added usecases (& moved from services_repository):
+- assign_service
+- regenerate_service

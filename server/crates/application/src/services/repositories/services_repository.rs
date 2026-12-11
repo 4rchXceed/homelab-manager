@@ -2,20 +2,17 @@ use std::{collections::HashMap, sync::Arc};
 
 use async_trait::async_trait;
 use config::service::config::ServiceConfig;
-
-use crate::interactions::repositories::user_context::UserContext;
+use domain::services::service::Service;
+use tokio::sync::Mutex;
 
 #[async_trait]
-pub trait ServicesRepository {
+pub trait ServicesRepository: Send + Sync {
     async fn ensure_services(&self, services: HashMap<String, ServiceConfig>)
     -> Result<(), String>;
 
-    async fn assign_to(
-        &self,
-        service_id: String,
-        agent_id: String,
-        user_context: Arc<dyn UserContext>,
-    ) -> Result<(), String>;
+    async fn reload(&self, _: String) -> Result<(), String>;
 
-    async fn reload(&self, service_id: String) -> Result<(), String>;
+    async fn get_assigned_agent(&self, service_id: String) -> Result<Option<String>, String>;
+
+    async fn get_service(&self, service_id: String) -> Result<Option<Arc<Mutex<Service>>>, String>;
 }

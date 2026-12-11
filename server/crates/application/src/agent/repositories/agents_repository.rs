@@ -14,5 +14,5 @@ pub trait AgentsRepository: Send + Sync {
         net_agent: Arc<dyn AgentConnection>,
     ) -> Result<(), String>;
     async fn get_agent_net(&self, id: String) -> Option<Arc<dyn AgentConnection>>;
-    async fn get_agent_from_id(&self, id: String) -> Option<Agent>;
+    async fn get_agent_from_id(&self, id_str: String) -> Option<Agent>;
 }

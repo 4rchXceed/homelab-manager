@@ -2,14 +2,18 @@ use std::sync::Arc;
 
 use application::{
     agent::repositories::agents_repository::AgentsRepository,
+    database::repositories::{ip_updates_db::IpUpdatesDb, user_vars_db::UserVarsDb},
     generators::{
         repositories::{
             generator_bases_registry::GeneratorBaseRegistry,
             generator_config_registry::GeneratorConfigRegistry,
         },
-        usecases::generate::GenerateConfig,
+        usecases::{generate::GenerateConfig, reload::ReloadService},
     },
-    services::repositories::services_repository::ServicesRepository,
+    services::{
+        repositories::services_repository::ServicesRepository,
+        usecases::{assign_service::AssignService, regenerate::RegenerateService},
+    },
 };
 use config::config::Config;
 use domain::agent::protocol::message::{GeneratorMode, ServerToAgentMsg};
@@ -17,7 +21,7 @@ use infrastructure::{
     agent::inmemory::agent_repository::InMemoryAgentRepository,
     database::turso::{
         agents::TursoAgentsDb, backups::TursoBackupsDb, connection::TursoDbConnection,
-        services::TursoServicesDb, user_vars::TursoUserVarsDb,
+        ip_updates::TursoIpUpdatesDb, services::TursoServicesDb, user_vars::TursoUserVarsDb,
     },
     generators::inmemory::{
         generator_base_registry::InMemoryGeneratorRegistry,
@@ -40,6 +44,9 @@ async fn setup() -> (
     Arc<dyn ServicesRepository>,
     Arc<TursoDbConnection>,
     Arc<TestingAgentConnection>,
+    Arc<dyn UserVarsDb>,
+    Arc<dyn IpUpdatesDb>,
+    AssignService,
     Config,
     TempDir,
 ) {
@@ -95,23 +102,41 @@ async fn setup() -> (
         .add(Arc::new(StringVarProvider::new()))
         .await;
 
+    // IpUpdatesDb setup
+    let ip_updates_db = Arc::new(TursoIpUpdatesDb::new(db.clone()));
+
     // GenerateConfig usecase
     let generate_config = GenerateConfig::new(generator_bases_registry, var_proider_registry);
 
     // Service repository
-    let service_repo = InMemoryServicesRepository::new(
-        agent_repo,
+    let service_repo = Arc::new(InMemoryServicesRepository::new(
         services_db.clone(),
-        generate_config,
-        user_vars_db,
-    );
+        user_vars_db.clone(),
+        ip_updates_db.clone(),
+    ));
 
-    return (Arc::new(service_repo), db, agent_net, config, tempdir);
+    let reload = ReloadService::new();
+
+    let generate =
+        RegenerateService::new(service_repo.clone(), agent_repo, generate_config, reload);
+
+    let assign = AssignService::new(service_repo.clone(), services_db, generate);
+
+    return (
+        service_repo,
+        db,
+        agent_net,
+        user_vars_db,
+        ip_updates_db,
+        assign,
+        config,
+        tempdir,
+    );
 }
 
 #[tokio::test]
 async fn test_ensure_services() {
-    let (service_repo, db, _test_agent, config, _tempdir) = setup().await;
+    let (service_repo, db, _test_agent, _, _, _, config, _tempdir) = setup().await;
 
     service_repo
         .ensure_services(config.services_config)
@@ -119,7 +144,10 @@ async fn test_ensure_services() {
         .expect("Failed to call 'Ensure Services': ");
 
     let mut results = db
-        .fetch("SELECT id_str FROM service", ())
+        .fetch(
+            "SELECT id_str FROM service WHERE id_str = ?",
+            ("test_service",),
+        )
         .await
         .map_err(|e| e.to_string())
         .expect("Failed to run query");
@@ -141,14 +169,14 @@ async fn test_ensure_services() {
 
 #[tokio::test]
 async fn test_assign_to() {
-    let (service_repo, _db, test_agent, config, _tempdir) = setup().await;
+    let (service_repo, _db, test_agent, _, _, assign, config, _tempdir) = setup().await;
 
     service_repo
         .ensure_services(config.services_config)
         .await
         .expect("Failed to call 'Ensure Services': ");
 
-    service_repo
+    assign
         .assign_to(
             String::from("test_service"),
             String::from("test-agent"),
@@ -178,4 +206,49 @@ async fn test_assign_to() {
             sent_messages
         ),
     }
+}
+
+#[tokio::test]
+async fn test_reload() {
+    let (service_repo, _db, _test_agent, user_vars_db, ip_updates_db, _, config, _tempdir) =
+        setup().await;
+
+    service_repo
+        .ensure_services(config.services_config)
+        .await
+        .expect("Failed to call 'Ensure Services': ");
+
+    ip_updates_db
+        .save_dependencies(
+            String::from("test_service"),
+            vec![String::from("test-not-ok")],
+        )
+        .await
+        .expect("Failed to save dependencies");
+
+    user_vars_db
+        .save_dependencies(
+            String::from("test_user_var"),
+            vec![String::from("test-not-ok")],
+        )
+        .await
+        .expect("Failed to save dependencies");
+
+    service_repo
+        .reload(String::from("reload_service"))
+        .await
+        .expect("Failed to reload service 'reload_service'");
+
+    let user_vars_deps = user_vars_db
+        .get_dependencies(String::from("test_user_var"))
+        .await
+        .expect("Failed to get user vars dependencies");
+
+    let ip_updates_deps = ip_updates_db
+        .get_dependencies(String::from("test_service"))
+        .await
+        .expect("Failed to get ip updates dependencies");
+
+    assert_eq!(user_vars_deps, vec![String::from("reload_service")]);
+    assert_eq!(ip_updates_deps, vec![String::from("reload_service")]);
 }

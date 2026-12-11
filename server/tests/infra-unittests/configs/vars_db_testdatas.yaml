@@ -1,3 +1,4 @@
+# Also works for test_ip_vars_db
 config:
   services_folder: "./services"
   database_file: "./test.db"

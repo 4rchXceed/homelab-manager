@@ -38,18 +38,6 @@ async fn test_var_doesnt_exist() {
         .expect("Var doesn't exists");
 
     assert_eq!(result, None);
-
-    let deps_fail = vars_db
-        .get_dependencies(String::from("nonexistant_var"))
-        .await;
-
-    assert!(deps_fail.is_err());
-
-    let savedeps_fail = vars_db
-        .save_dependencies(String::from("nonexistant_var"), Vec::new())
-        .await;
-
-    assert!(savedeps_fail.is_err());
 }
 
 #[tokio::test]

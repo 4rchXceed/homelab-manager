@@ -8,10 +8,13 @@ use application::{
             generator_bases_registry::GeneratorBaseRegistry,
             generator_config_registry::GeneratorConfigRegistry,
         },
-        usecases::generate::GenerateConfig,
+        usecases::{generate::GenerateConfig, reload::ReloadService},
     },
     net::repositories::net_manager::NetworkManager,
-    services::repositories::services_repository::ServicesRepository,
+    services::{
+        repositories::services_repository::ServicesRepository,
+        usecases::{assign_service::AssignService, regenerate::RegenerateService},
+    },
 };
 use config::loader::ConfigLoader;
 use domain::agent::protocol::message::ServerToAgentMsg;
@@ -19,7 +22,7 @@ use infrastructure::{
     agent::inmemory::agent_repository::InMemoryAgentRepository,
     database::turso::{
         agents::TursoAgentsDb, backups::TursoBackupsDb, connection::TursoDbConnection,
-        services::TursoServicesDb, user_vars::TursoUserVarsDb,
+        ip_updates::TursoIpUpdatesDb, services::TursoServicesDb, user_vars::TursoUserVarsDb,
     },
     file_server::rclone::file_server::RCloneFileServer,
     generators::{
@@ -36,7 +39,7 @@ use infrastructure::{
     services::inmemory::services_repository::InMemoryServicesRepository,
     var_provider::{
         inmemeory::var_provider_registry::InMemoryVarProviderRegistry,
-        types::{string::StringVarProvider, user_var::UserVarProvider},
+        types::{ip::IpVarProvider, string::StringVarProvider, user_var::UserVarProvider},
     },
 };
 use log::error;
@@ -93,6 +96,9 @@ async fn main() {
     // The user vars db
     let user_vars_db = Arc::new(TursoUserVarsDb::new(db.clone()));
 
+    // The ip updates db
+    let ip_updates_db = Arc::new(TursoIpUpdatesDb::new(db.clone()));
+
     // The variable provider registry
     let var_provider_registry = Arc::new(InMemoryVarProviderRegistry::new());
 
@@ -131,11 +137,32 @@ async fn main() {
 
     // The services repository
     let service_repo = Arc::new(InMemoryServicesRepository::new(
-        agent_repo.clone(),
-        services_db,
-        generate_usecase,
+        services_db.clone(),
         user_vars_db,
+        ip_updates_db,
     ));
+
+    // The "reload" usecase
+    let reload = ReloadService::new();
+
+    // The "generate" usecase
+    let regenerate_service_usecase = RegenerateService::new(
+        service_repo.clone(),
+        agent_repo.clone(),
+        generate_usecase,
+        reload,
+    );
+
+    // The "assign" usecase
+    let assign_usecase = AssignService::new(
+        service_repo.clone(),
+        services_db,
+        regenerate_service_usecase,
+    );
+
+    // The "ip_var" var provider
+    let ip_var_provider = Arc::new(IpVarProvider::new(service_repo.clone(), agent_repo.clone()));
+    var_provider_registry.add(ip_var_provider).await;
 
     service_repo
         .ensure_services(config.services_config)
@@ -194,7 +221,24 @@ async fn main() {
                     }
                 }
 
-                let result = service_repo
+                let result = assign_usecase
+                    .assign_to(
+                        String::from("other_subservice"),
+                        String::from("main"),
+                        user_context.clone(),
+                    )
+                    .await;
+
+                match result {
+                    Ok(_) => {
+                        info!("Service assigned to agent successfully");
+                    }
+                    Err(e) => {
+                        error!("Failed to assign service to agent: {}", e);
+                    }
+                }
+
+                let result = assign_usecase
                     .assign_to(
                         String::from("service_id"),
                         String::from("main"),

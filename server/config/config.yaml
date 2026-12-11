@@ -37,8 +37,12 @@ generators:
   set_port:
     base: replace
     string: "PORT_REPLACE"
+  set_ip:
+    base: replace
+    string: "IP_REPLACE"
 
 services:
+  other_subservice:
   service_id:
     description: XYZ
     datas:
@@ -74,7 +78,14 @@ services:
               - type: user_var
                 name: "Enter the port"
                 id: port
-
+          - name: set_ip
+            args:
+              - type: ip_var
+                get: other_subservice
+                # Required => true by default: will raise an error if other_subservice has no assigned agent.
+                # You can set to false to avoid circular dependencies.
+                required: true
+                default_ip: "127.0.0.1"
 agents:
   - id: main
     description: XYZ

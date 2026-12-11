@@ -60,6 +60,29 @@ impl TursoUserVarsDb {
 
         return Ok(dependencies);
     }
+
+    async fn save_var_opt(&self, var_id: String, value: Option<String>) -> Result<(), String> {
+        trace!("Updating value of var: {var_id}");
+
+        let conn = self
+            .connection
+            .create_connection()
+            .map_err(|e| e.to_string())?;
+
+        if let Some(_) = self.get_value(var_id.clone()).await? {
+            conn.execute(sql!(update_user_var_value), (value, var_id))
+                .await
+                .map_err(|e| e.to_string())?;
+
+            return Ok(());
+        } else {
+            conn.execute(sql!(insert_user_var_value), (var_id, value))
+                .await
+                .map_err(|e| e.to_string())?;
+
+            return Ok(());
+        }
+    }
 }
 
 #[async_trait]
@@ -87,26 +110,7 @@ impl UserVarsDb for TursoUserVarsDb {
     }
 
     async fn save_value(&self, var_id: String, value: String) -> Result<(), String> {
-        trace!("Updating value of var: {var_id}");
-
-        let conn = self
-            .connection
-            .create_connection()
-            .map_err(|e| e.to_string())?;
-
-        if let Some(_) = self.get_value(var_id.clone()).await? {
-            conn.execute(sql!(update_user_var_value), (value, var_id))
-                .await
-                .map_err(|e| e.to_string())?;
-
-            return Ok(());
-        } else {
-            conn.execute(sql!(insert_user_var_value), (var_id, value))
-                .await
-                .map_err(|e| e.to_string())?;
-
-            return Ok(());
-        }
+        return self.save_var_opt(var_id, Some(value)).await;
     }
 
     async fn get_dependencies(&self, var_id: String) -> Result<Vec<String>, String> {
@@ -120,7 +124,12 @@ impl UserVarsDb for TursoUserVarsDb {
             .await
             .map_err(|e| format!("Failed to get var id: {}", e))?;
 
-        let id = id_op.ok_or(format!("Var with id_str {} not found", var_id))?;
+        let id = match id_op {
+            Some(id) => id,
+            None => {
+                return Ok(Vec::new()); // If the variable doesn't exist, it has no dependencies, but we shouldn't return an error, just an empty list.
+            }
+        };
 
         let deps = self
             .get_deps(id, &conn)
@@ -145,11 +154,29 @@ impl UserVarsDb for TursoUserVarsDb {
             .create_connection()
             .map_err(|e| e.to_string())?;
 
-        let variable_id = self
+        let variable_id_op = self
             .id_from_id_str(var_id.clone(), &conn)
             .await
-            .map_err(|e| format!("Failed to get var id: {}", e))?
-            .ok_or(format!("Var with id_str {} not found", var_id))?;
+            .map_err(|e| format!("Failed to get var id: {}", e))?;
+
+        let variable_id = match variable_id_op {
+            Some(id) => id,
+            None => {
+                self.save_var_opt(var_id.clone(), None)
+                    .await
+                    .map_err(|e| format!("Failed to create var {var_id}: {}", e))?;
+
+                self.id_from_id_str(var_id.clone(), &conn)
+                    .await
+                    .map_err(|e| {
+                        format!("Failed to get var id after creating var {var_id}: {}", e)
+                    })?
+                    .ok_or(format!(
+                        "Var with id_str {} still not found even after creating it :(",
+                        var_id
+                    ))?
+            }
+        };
 
         // Remove existing dependencies
         conn.execute(sql!(rm_all_var_deps), (variable_id,))
@@ -159,7 +186,7 @@ impl UserVarsDb for TursoUserVarsDb {
         // Insert new dependencies
         for service_id in dependencies {
             let mut rows = conn
-                .query(sql!(get_services_ids), (service_id.clone(),))
+                .query(sql!(get_service_id), (service_id.clone(),))
                 .await
                 .map_err(|e| format!("Failed to get service id for {}: {}", service_id, e))?;
 

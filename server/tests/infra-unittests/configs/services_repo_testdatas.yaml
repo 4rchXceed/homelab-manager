@@ -24,6 +24,7 @@ generators:
     based_on_sample: false
 
 services:
+  test-not-ok:
   test_service:
     config_files:
       - path: nonexistent_file
@@ -32,6 +33,21 @@ services:
             args:
               - type: string
                 value: TestArgOk
+  reload_service:
+    config_files:
+      - path: nonexistent_file
+        generators:
+          - name: test_generator
+            args:
+              - type: user_var
+                id: test_user_var
+                default_value: DefaultValue
+          - name: test_generator
+            args:
+              - type: ip_var
+                get: test_service
+                required: false
+                default_ip: 127.0.0.1
 
 agents:
   - id: test-agent
