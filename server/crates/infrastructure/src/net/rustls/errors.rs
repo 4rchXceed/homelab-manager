@@ -31,4 +31,12 @@ pub enum AgentCommunicationError {
     //     "Failed to unlock context for writing (you should not see this error, please report it)"
     // )]
     // ContextUnlockFailed(String),
+    #[error(
+        "Agent '{0}':Error while sending keepalive ping/pong: {1}. Is the agent still connected?"
+    )]
+    KeepalivePingPongError(String, String),
+    #[error(
+        "Invalid keepalive ping/pong response for agent: {0} (AgentToServerMsg::Pong is expected)"
+    )]
+    InvalidKeepalivePingPongResponse(String),
 }

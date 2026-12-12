@@ -88,10 +88,10 @@ impl Client {
         .await
         .map_err(|e| ClientRuntimeError::FileSyncError(e))?;
 
-        let context = AgentContext::new(self.db.clone(), self.config.clone());
+        let (context, receiver) = AgentContext::new(self.db.clone(), self.config.clone());
 
         tokio::select! {
-            _ = MessageHandler::handle_messages(socket.clone(), SendQueue::new(), context) => {},
+            _ = MessageHandler::handle_messages(socket.clone(), SendQueue::new(), context, receiver) => {},
             _ = tokio::signal::ctrl_c() => return Ok(()),
         }
 

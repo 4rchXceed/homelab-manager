@@ -16,11 +16,11 @@ pub struct Config {
     pub certificate_path: String, // Required
     pub database_path: String,    // Optional
     // Connection
-    pub server_host: String,     // Required
-    pub server_port: u16,        // Optional
-    pub file_server_port: u16,   // Optional
-    pub backup_relay_port: u16,  // Optional
-    pub keepalive_max_time: u64, // Optional
+    pub server_host: String,         // Required
+    pub server_port: u16,            // Optional
+    pub file_server_port: u16,       // Optional
+    pub backup_relay_port: u16,      // Optional
+    pub keepalive_max_interval: u64, // Optional
     // Other (optional)
     pub log_level: String,          // Optional
     pub sandbox_base_image: String, // Optional
@@ -129,12 +129,15 @@ impl Config {
                 ConfigError::MissingKey("backup_server_port".to_string(), "connection".to_string())
             })?;
 
-        let keepalive_max_time = connection_section
-            .get("keepalive_max_time")
+        let keepalive_max_interval = connection_section
+            .get("keepalive_max_interval")
             .unwrap_or(&"30".to_string())
             .parse::<u64>()
             .map_err(|_| {
-                ConfigError::MissingKey("keepalive_max_time".to_string(), "connection".to_string())
+                ConfigError::MissingKey(
+                    "keepalive_max_interval".to_string(),
+                    "connection".to_string(),
+                )
             })?;
 
         let other_section = ini
@@ -167,7 +170,7 @@ impl Config {
             server_port: server_port,
             file_server_port: file_server_port,
             backup_relay_port: backup_server_port,
-            keepalive_max_time: keepalive_max_time,
+            keepalive_max_interval: keepalive_max_interval,
             log_level: log_level,
             sandbox_base_image: sandbox_base_image,
         });

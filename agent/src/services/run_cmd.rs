@@ -33,9 +33,9 @@ pub enum CommandError {
     RunningDockerError(String, i32),
     #[error("Failed to create the command: {0}")]
     CreateCommandError(String),
-    #[cfg(not(windows))]
-    #[error("Could not make the path absolute: {0}")]
-    CouldNotMakeAbsolutePath(String),
+    // #[cfg(not(windows))]
+    // #[error("Could not make the path absolute: {0}")]
+    // CouldNotMakeAbsolutePath(String),
 }
 
 pub async fn run_commands(

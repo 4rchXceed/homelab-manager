@@ -186,7 +186,7 @@ async fn main() {
     // The connection
     let nm = RustlsNetworkManager::listen(
         config.config_general.net_config.server_port,
-        config.config_general.net_config.clone(),
+        config.config_general.clone(),
         agent_repo.clone(),
     )
     .await

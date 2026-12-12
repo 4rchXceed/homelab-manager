@@ -1,3 +1,5 @@
+use tokio::time::Instant;
+
 use crate::{
     context::AgentContext,
     net::{
@@ -16,6 +18,14 @@ pub async fn handle_command(
 ) {
     match command.content {
         FromServerMessageContent::Void => response.send(ToServerMessageContent::Void).await,
+        FromServerMessageContent::Ping => {
+            {
+                let mut last_ping_lock = context.last_keepalive.write().await;
+                *last_ping_lock = Some(Instant::now());
+            };
+
+            response.send(ToServerMessageContent::Pong).await;
+        }
         FromServerMessageContent::RunCommands(commands, service) => {
             let result = run_commands(commands, service, false, context, None).await;
 

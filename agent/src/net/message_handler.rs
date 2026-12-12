@@ -4,7 +4,7 @@ use log::{error, trace};
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     net::TcpStream,
-    sync::{RwLock, RwLockWriteGuard},
+    sync::{RwLock, RwLockWriteGuard, mpsc::Receiver},
     time::sleep,
 };
 use tokio_rustls::client::TlsStream;
@@ -59,6 +59,35 @@ impl MessageHandler {
         }
     }
 
+    async fn check_keepalives(context: AgentContext) {
+        let max_keepalive_duration = {
+            let config = context.config.read().await;
+
+            config.keepalive_max_interval
+        };
+
+        loop {
+            sleep(Duration::from_secs(1)).await;
+
+            let last_keepalive = context.last_keepalive.read().await;
+
+            if let Some(last_keepalive) = *last_keepalive {
+                let elapsed = last_keepalive.elapsed();
+
+                if elapsed.as_secs() > max_keepalive_duration {
+                    error!(
+                        "Keepalive timeout exceeded: {:?} > {:?}",
+                        elapsed, max_keepalive_duration
+                    );
+
+                    context.kill.send(()).await.ok();
+
+                    return;
+                }
+            }
+        }
+    }
+
     async fn handle_recv(
         len: u32,
         stream: &mut RwLockWriteGuard<'_, TlsStream<TcpStream>>,
@@ -98,7 +127,14 @@ impl MessageHandler {
         stream_locked: Arc<RwLock<TlsStream<TcpStream>>>,
         to_queue: SendQueue,
         context: AgentContext,
+        mut kill_switch: Receiver<()>,
     ) {
+        let context_clone = context.clone();
+
+        let _keepalive_checker = tokio::spawn(async move {
+            Self::check_keepalives(context_clone).await;
+        });
+
         loop {
             let mut buf = [0u8; 4];
 
@@ -110,9 +146,25 @@ impl MessageHandler {
 
                     Self::handle_send(stream_locked.clone(), to_queue.clone()).await;
                 }
-                len = stream.read(&mut buf) => {
+                _ = kill_switch.recv() => {
+                    error!("Kill switch received, shutting down message handler");
+
+                    break;
+                }
+                len = stream.read_exact(&mut buf) => {
                     match len {
-                        Ok(_) => Self::handle_recv(u32::from_be_bytes(buf), &mut stream, context.clone(), to_queue.clone()).await,
+                        Ok(_) => {
+                            Self::handle_recv(
+                                u32::from_be_bytes(buf),
+                                &mut stream,
+                                context.clone(),
+                                to_queue.clone()
+                            ).await;
+                        }
+                        Err(e) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
+                            error!("Stream closed by peer");
+                            break;
+                        }
                         Err(e) => {
                             error!("Failed to handle received message: {}", e);
                             break;

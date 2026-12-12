@@ -34,6 +34,7 @@ impl ToAgentMessage {
                     ToAgentMessageContent::CopySample(service, file)
                 }
                 ServerToAgentMsg::Void => ToAgentMessageContent::Void,
+                ServerToAgentMsg::Ping => ToAgentMessageContent::Ping,
             },
         };
     }
@@ -67,6 +68,7 @@ impl FromAgentMessage {
                     error_message: error_message.clone(),
                 }
             }
+            FromAgentMessageContent::Pong => AgentToServerMsg::Pong,
         };
     }
 }
@@ -77,6 +79,7 @@ pub enum ToAgentMessageContent {
     RunCommands(Vec<String>, String),
     CopySample(String, String),
     Void,
+    Ping,
 }
 
 #[derive(Deserialize)]
@@ -85,4 +88,5 @@ pub enum FromAgentMessageContent {
     RunCommandsResponse(bool, Option<String>),
     CopySampleResponse(bool, Option<String>),
     Void,
+    Pong,
 }

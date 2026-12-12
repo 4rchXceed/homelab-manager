@@ -360,3 +360,7 @@ Added unittests for `ServicesRepository.reload()`
 Added usecases (& moved from services_repository):
 - assign_service
 - regenerate_service
+
+## LAST: e376bc511485492c96c2031ac80f7648ed0c5b8d
+Added the keepalive system.
+Better handling if the agent is disconnected from the server (and vice versa)

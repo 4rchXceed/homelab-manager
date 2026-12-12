@@ -4,19 +4,19 @@ config:
   net:
     server_port: 4398
     file_server_port: 4399
-    backup_transfer_port: 4397
+    backup_transfer_port: 4397 # TODO
     binds:
-      - 192.168.1.250
+      - 192.168.1.249
       - 127.0.0.1
     cert_dir: "./certs"
-  unix_socket_path: "/tmp/homelab-manager.sock"
-  startup_timeout: 120s
-  keepalive_interval: 5s
+  unix_socket_path: "/tmp/homelab-manager.sock" # TODO
+  startup_timeout: 120s # TODO / TO IMPROVE THE WAY THIS IS HANDLED
+  keepalive_interval: 10s
   file_server_auth:
     username: admin
     password: pass
-  backup_check_interval: 1s
-  log_level: trace
+  backup_check_interval: 1s # TODO / TO IMPROVE THE WAY THIS IS HANDLED
+  log_level: debug
 
 generators:
   generator_name:
@@ -44,20 +44,20 @@ generators:
 services:
   other_subservice:
   service_id:
-    description: XYZ
     datas:
-      - ./path/to/some/data
-    backups:
-      - id: backup01
-        type: full
-        max_size: 2GB
-        max_age: 1y
-        schedule: 12h
-        no_backup_on_creation: false
+      - ./path/to/some/data # TODO
+    backups: # TODO
+      - id: backup01 # TODO
+        type: full # TODO
+        max_size: 2GB # TODO
+        max_age: 1y # TODO
+        schedule: 12h # TODO
+        no_backup_on_creation: false # TODO
     config_files:
       - path: .env
         when_config_updated:
           - docker compose restart
+          - echo "Config updated" >> ./config_update.log
         reload_timeout: 5s
         generators:
           - name: generator_name
@@ -91,11 +91,11 @@ agents:
     description: XYZ
     ip: 192.168.1.250
     api_key: super-secret-api-key
-    storages:
-      default:
-        path: ./storage01
-        fallback: storage02
-        do_not_create: false
-      storage02:
-        path: storage02
-      fallback: storage01
+    storages: # TODO
+      default: # TODO
+        path: ./storage01 # TODO
+        fallback: storage02 # TODO
+        do_not_create: false # TODO
+      storage02: # TODO
+        path: storage02 # TODO
+      fallback: storage01 # TODO

@@ -8,6 +8,7 @@ use application::{
 use async_trait::async_trait;
 use config::agent::config::AgentConfig;
 use domain::agent::agent::Agent;
+use log::trace;
 use tokio::sync::RwLock;
 
 use crate::agent::inmemory::agent::InMemoryAgent;
@@ -82,5 +83,18 @@ impl AgentsRepository for InMemoryAgentRepository {
         let agent = agents.iter().find(|agent| agent.config.id == id)?;
 
         return agent.net_agent.clone();
+    }
+
+    async fn remove_agent_net(&self, id: String) {
+        trace!(
+            "Removing agent net for agent id: {}. Probably because of a keepalive failure!",
+            id
+        );
+
+        let mut agents = self.agents.write().await;
+
+        if let Some(agent) = agents.iter_mut().find(|agent| agent.config.id == id) {
+            agent.net_agent = None;
+        }
     }
 }

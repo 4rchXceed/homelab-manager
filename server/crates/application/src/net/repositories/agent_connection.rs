@@ -17,4 +17,9 @@ pub trait AgentConnection: Send + Sync {
         message: ServerToAgentMsg,
         timeout: Duration,
     ) -> Result<AgentToServerMsg, String>;
+    // async fn start_keepalive_thread(
+    //     &self,
+    //     interval: Duration,
+    //     agent_id: String,
+    // ) -> JoinHandle<Result<(), String>>;
 }

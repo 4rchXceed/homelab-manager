@@ -21,6 +21,7 @@ pub enum ServerToAgentMsg {
         file: String,
     },
     Void,
+    Ping,
 }
 
 #[derive(Debug, Clone)]
@@ -38,4 +39,5 @@ pub enum AgentToServerMsg {
         error_message: Option<String>,
     },
     Void,
+    Pong,
 }
