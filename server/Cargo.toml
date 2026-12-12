@@ -4,11 +4,12 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-tokio = { version = "1.53.1", features = ["full"] }
+tokio = { version = "1.54.2", features = ["full"] }
 config = { path = "crates/config" }
 application = { path = "crates/application" }
 domain = { path = "crates/domain" }
 infrastructure = { path = "crates/infrastructure" }
+cli = { path = "crates/frontends/cli" }
 log = "0.4.34"
 tempdir = "0.3.7"
 async-trait = "0.1.92"

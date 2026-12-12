@@ -364,3 +364,11 @@ Added usecases (& moved from services_repository):
 ## LAST: e376bc511485492c96c2031ac80f7648ed0c5b8d
 Added the keepalive system.
 Better handling if the agent is disconnected from the server (and vice versa)
+
+## LAST: ebadb0a03c6997c2dcecf0872365ace799cb9b26
+Added a CLI for the server (with socket support), and the base for the command system
+- CLI frontend
+- CLI client
+- Command system (executer + registry)
+- Added a test command: cli:test
+- Bugfixes + code improvements

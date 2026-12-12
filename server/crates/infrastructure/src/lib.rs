@@ -3,6 +3,7 @@ use crate::{
 };
 
 pub mod agent;
+pub mod commands;
 pub mod common;
 pub mod database;
 pub mod file_server;

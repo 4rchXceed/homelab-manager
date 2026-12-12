@@ -9,7 +9,7 @@ config:
       - 192.168.1.249
       - 127.0.0.1
     cert_dir: "./certs"
-  unix_socket_path: "/tmp/homelab-manager.sock" # TODO
+  cli_socket_path: "/tmp/homelab-manager.sock" # TODO
   startup_timeout: 120s # TODO / TO IMPROVE THE WAY THIS IS HANDLED
   keepalive_interval: 10s
   file_server_auth:

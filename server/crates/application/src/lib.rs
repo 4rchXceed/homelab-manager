@@ -1,4 +1,5 @@
 pub mod agent;
+pub mod commands;
 pub mod database;
 pub mod file_server;
 pub mod generators;

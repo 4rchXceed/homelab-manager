@@ -13,7 +13,7 @@ consts = { path = "../consts" }
 async-trait = "0.1.92"
 rustls = { version = "0.23.45", default-features = false, features = ["aws_lc_rs", "tls12"] }
 tokio-rustls = { version = "0.26.5", features = ["aws-lc-rs"] }
-tokio = { version = "1.53.1", features = ["full"] }
+tokio = { version = "1.54.2", features = ["full"] }
 openssl = "0.10.81"
 log = "0.4.34"
 simple_logger = { version = "5.2.0", features = ["colors", "timestamps", "stderr"] }

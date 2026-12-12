@@ -13,8 +13,14 @@ impl CliUserContext {
 
 #[async_trait]
 impl UserContext for CliUserContext {
-    async fn print(&self, message: &str) {
+    async fn println(&self, message: &str) {
         info!("{}", message);
+    }
+
+    async fn print(&self, message: &str) {
+        print!("{}", message);
+
+        io::stdout().flush().ok();
     }
 
     async fn error_print(&self, message: &str) {

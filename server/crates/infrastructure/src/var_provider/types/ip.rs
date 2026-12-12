@@ -83,7 +83,7 @@ impl VarProvider for IpVarProvider {
                         .to_string(),
                     )?;
 
-                    context.user_context.print(&format!(
+                    context.user_context.println(&format!(
                         "[WARN]: Using default ip: {default_ip} as the ip of the service {service_id} because the it has no assigned agent."
                     )).await;
 

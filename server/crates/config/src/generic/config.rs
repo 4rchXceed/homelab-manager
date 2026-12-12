@@ -15,7 +15,7 @@ pub struct GeneralConfig {
     pub services_folder: String,
     pub database_file: String,
     pub net_config: NetConfig,
-    pub unix_socket_path: String,
+    pub cli_socket_path: String,
     pub startup_timeout: usize,
     pub keepalive_interval: usize,
     pub notifications_urls: Vec<String>,
@@ -39,7 +39,7 @@ impl GeneralConfig {
         }
         let net_config = net_config.unwrap();
 
-        let unix_socket_path = yaml["unix_socket_path"]
+        let unix_socket_path = yaml["cli_socket_path"]
             .as_str()
             .unwrap_or(DEFAULT_UNIX_SOCKET_PATH);
 
@@ -111,7 +111,7 @@ impl GeneralConfig {
             services_folder: String::from(services_folder),
             database_file: String::from(database_file),
             net_config: net_config,
-            unix_socket_path: String::from(unix_socket_path),
+            cli_socket_path: String::from(unix_socket_path),
             startup_timeout: startup_timeout,
             keepalive_interval: keepalive_interval,
             notifications_urls: notifications_urls,
