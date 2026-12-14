@@ -1,16 +1,19 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use application::generators::repositories::generator_config_registry::GeneratorConfigRegistry;
+use application::generators::repositories::generator_config_registry::GeneratorConfigRepository;
+use application::generic::repositories::reloadable::Reloadable;
+use application::interactions::repositories::user_context::UserContext;
 use async_trait::async_trait;
+use config::config::Config;
 use config::generator::config::GeneratorBaseConfig;
 use tokio::sync::RwLock;
 
-pub struct InMemoryGeneratorConfigRegistry {
+pub struct InMemoryGeneratorConfigRepository {
     configs: Arc<RwLock<HashMap<String, GeneratorBaseConfig>>>,
 }
 
-impl InMemoryGeneratorConfigRegistry {
+impl InMemoryGeneratorConfigRepository {
     pub fn new() -> Self {
         return Self {
             configs: Arc::new(RwLock::new(HashMap::new())),
@@ -25,16 +28,27 @@ impl InMemoryGeneratorConfigRegistry {
 }
 
 #[async_trait]
-impl GeneratorConfigRegistry for InMemoryGeneratorConfigRegistry {
-    async fn reload(&self, configs: HashMap<String, GeneratorBaseConfig>) {
-        let mut configs_lock = self.configs.write().await;
-
-        *configs_lock = configs;
-    }
-
+impl GeneratorConfigRepository for InMemoryGeneratorConfigRepository {
     async fn get_config(&self, name: String) -> Option<GeneratorBaseConfig> {
         let configs_lock = self.configs.read().await;
 
         return configs_lock.get(&name).cloned();
+    }
+}
+
+#[async_trait]
+impl Reloadable for InMemoryGeneratorConfigRepository {
+    async fn reload(
+        &self,
+        config: &Config,
+        user_context: Arc<dyn UserContext>,
+    ) -> Result<(), String> {
+        let mut configs_lock = self.configs.write().await;
+
+        *configs_lock = config.generators_config.clone();
+
+        user_context.println("Reloaded generator configs").await;
+
+        return Ok(());
     }
 }

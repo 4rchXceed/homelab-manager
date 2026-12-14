@@ -3,6 +3,7 @@ pub mod commands;
 pub mod database;
 pub mod file_server;
 pub mod generators;
+pub mod generic;
 pub mod interactions;
 pub mod net;
 pub mod services;

@@ -34,8 +34,10 @@ impl Config {
             .get("auth")
             .ok_or(ConfigError::MissingSection("auth".to_string()))?
             .iter()
-            .filter(|(_, v)| v.is_some())
-            .map(|(k, v)| (k.clone(), v.as_ref().unwrap().clone()))
+            .filter_map(|(k, v)| match v {
+                Some(value) => Some((k.clone(), value.clone())),
+                None => None,
+            })
             .collect::<std::collections::HashMap<String, String>>();
 
         let id = auth_section.get("id").ok_or(ConfigError::MissingKey(
@@ -68,8 +70,10 @@ impl Config {
             .get("paths")
             .ok_or(ConfigError::MissingSection("paths".to_string()))?
             .iter()
-            .filter(|(_, v)| v.is_some())
-            .map(|(k, v)| (k.clone(), v.as_ref().unwrap().clone()))
+            .filter_map(|(k, v)| match v {
+                Some(value) => Some((k.clone(), value.clone())),
+                None => None,
+            })
             .collect::<std::collections::HashMap<String, String>>();
 
         let service_folder = paths_section
@@ -94,8 +98,10 @@ impl Config {
             .get("connection")
             .ok_or(ConfigError::MissingSection("connection".to_string()))?
             .iter()
-            .filter(|(_, v)| v.is_some())
-            .map(|(k, v)| (k.clone(), v.as_ref().unwrap().clone()))
+            .filter_map(|(k, v)| match v {
+                Some(value) => Some((k.clone(), value.clone())),
+                None => None,
+            })
             .collect::<std::collections::HashMap<String, String>>();
 
         let server_host = connection_section
@@ -144,8 +150,10 @@ impl Config {
             .get("other")
             .unwrap_or(&HashMap::new())
             .iter()
-            .filter(|(_, v)| v.is_some())
-            .map(|(k, v)| (k.clone(), v.as_ref().unwrap().clone()))
+            .filter_map(|(k, v)| match v {
+                Some(value) => Some((k.clone(), value.clone())),
+                None => None,
+            })
             .collect::<std::collections::HashMap<String, String>>();
 
         let log_level = other_section

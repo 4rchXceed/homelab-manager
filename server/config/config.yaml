@@ -98,4 +98,3 @@ agents:
         do_not_create: false # TODO
       storage02: # TODO
         path: storage02 # TODO
-      fallback: storage01 # TODO

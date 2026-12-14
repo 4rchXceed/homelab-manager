@@ -13,14 +13,17 @@ pub struct StorageConfig {
 
 impl StorageConfig {
     pub fn from_yaml(yaml: &Yaml, id: String) -> Result<Self, ConfigError> {
-        if yaml.as_str().is_some() {
+        if let Some(path) = yaml["path"].as_str() {
             return Ok(Self {
                 id: id,
-                path: String::from(yaml.as_str().unwrap()),
+                path: String::from(path),
                 fallback: String::from(DEFAULT_FALLBACK_STORAGE),
                 do_not_create: false,
             });
         }
+
+        println!("Storage config: {:?}", yaml);
+
         let path = yaml["path"]
             .as_str()
             .ok_or(ConfigError::AgentStoragePathMissing(id.clone()))?

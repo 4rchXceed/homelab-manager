@@ -30,14 +30,9 @@ impl ConfigFileConfig {
             .collect::<Result<Vec<String>, ConfigError>>()?;
 
         let reload_timeout_raw = yaml["reload_timeout"].as_str().unwrap_or("5s");
-        let reload_timeout = parse_time(reload_timeout_raw);
-        if reload_timeout.is_err() {
-            return Err(ConfigError::ConfigFileReloadTimeoutParseError(
-                path.to_string(),
-                reload_timeout_raw.to_string(),
-            ));
-        }
-        let reload_timeout = reload_timeout.unwrap();
+        let reload_timeout = parse_time(reload_timeout_raw).map_err(|e| {
+            ConfigError::ConfigFileReloadTimeoutParseError(path.to_string(), e.to_string())
+        })?;
 
         let generators_config_raw =
             yaml["generators"]

@@ -195,12 +195,10 @@ impl UserVarsDb for TursoUserVarsDb {
                 .await
                 .map_err(|e| format!("Failed to get first row while getting service_id: {}", e))?;
 
-            if first_row.is_none() {
-                return Err(format!("Service with id_str {} not found", service_id));
-            }
+            let first_row =
+                first_row.ok_or(format!("Service with id_str {} not found", service_id))?;
 
             let service_id: u64 = first_row
-                .unwrap()
                 .get(0)
                 .map_err(|e| format!("Failed to get service id from row: {}", e))?;
 

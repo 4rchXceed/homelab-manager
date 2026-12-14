@@ -2,24 +2,26 @@ use std::sync::Arc;
 
 use application::{
     agent::repositories::agents_repository::AgentsRepository,
-    database::repositories::agents_db::AgentsDb,
+    database::repositories::agents_db::AgentsDb, generic::repositories::reloadable::Reloadable,
+    interactions::repositories::user_context::UserContext,
     net::repositories::agent_connection::AgentConnection,
 };
 use async_trait::async_trait;
-use config::agent::config::AgentConfig;
-use domain::agent::agent::Agent;
+use config::{agent::config::AgentConfig, config::Config};
+use domain::{agent::agent::Agent, backup::storage::Storage};
 use log::trace;
 use tokio::sync::RwLock;
+use turso::core::alloc::HashSet;
 
 use crate::agent::inmemory::agent::InMemoryAgent;
 
 #[derive(Clone)]
-pub struct InMemoryAgentRepository {
+pub struct InMemoryAgentsRepository {
     agents: Arc<RwLock<Vec<InMemoryAgent>>>,
     agents_db: Arc<dyn AgentsDb>,
 }
 
-impl InMemoryAgentRepository {
+impl InMemoryAgentsRepository {
     pub fn new(agents_db: Arc<dyn AgentsDb>, agents_config: Vec<AgentConfig>) -> Self {
         let agents = agents_config
             .into_iter()
@@ -36,7 +38,7 @@ impl InMemoryAgentRepository {
 }
 
 #[async_trait]
-impl AgentsRepository for InMemoryAgentRepository {
+impl AgentsRepository for InMemoryAgentsRepository {
     async fn ensure_agents(&self) -> Result<(), String> {
         for agent in self.agents.write().await.iter_mut() {
             let reverse_api_key = self.agents_db.ensure_agent(agent.id.clone()).await?;
@@ -46,7 +48,20 @@ impl AgentsRepository for InMemoryAgentRepository {
                 id: agent.config.id.clone(),
                 ip: agent.config.ip.to_string(),
                 reverse_api_key: reverse_api_key,
-                storages: Vec::new(),
+                storages: agent
+                    .config
+                    .storages
+                    .iter()
+                    .map(|(id, s)| {
+                        Storage::new(
+                            id.clone(),
+                            s.path.clone(),
+                            false,
+                            s.fallback.clone(),
+                            s.do_not_create,
+                        )
+                    })
+                    .collect(),
                 storages_configs: agent.config.storages.clone(),
             })
         }
@@ -96,5 +111,68 @@ impl AgentsRepository for InMemoryAgentRepository {
         if let Some(agent) = agents.iter_mut().find(|agent| agent.config.id == id) {
             agent.net_agent = None;
         }
+    }
+}
+
+#[async_trait]
+impl Reloadable for InMemoryAgentsRepository {
+    async fn reload(
+        &self,
+        config: &Config,
+        user_context: Arc<dyn UserContext>,
+    ) -> Result<(), String> {
+        let mut agents = self.agents.write().await;
+
+        let old_ids: HashSet<String> = agents.iter().map(|agent| agent.config.id.clone()).collect();
+        let new_ids: HashSet<String> = config
+            .agents_config
+            .iter()
+            .map(|agent_config| agent_config.id.clone())
+            .collect();
+
+        if old_ids != new_ids {
+            user_context.println("Warning: The server cannot hot-reload adding or removing agents. Please restart the server to apply these changes.").await;
+        }
+
+        for agent in agents.iter_mut() {
+            if let Some(new_config) = config
+                .agents_config
+                .iter()
+                .find(|new_agent| new_agent.id == agent.config.id)
+            {
+                agent.config = new_config.clone();
+
+                if let Some(agent) = &mut agent.agent {
+                    agent.api_key = new_config.api_key.clone();
+                    // agent.ip = new_config.ip.to_string();
+                    // Do NOT hot-reload the IP, because then the actually connected agent will have a different IP than the one in the config, and that's not good.
+                    if agent.ip != new_config.ip.to_string() {
+                        user_context.println(&format!("Warning: The IP of agent {} has changed in the configuration. Please restart the server to apply these changes. (IP hot-reload is not supported)", agent.id)).await;
+                    }
+
+                    agent.storages = new_config
+                        .storages
+                        .iter()
+                        .map(|(id, s)| {
+                            Storage::new(
+                                id.clone(),
+                                s.path.clone(),
+                                false,
+                                s.fallback.clone(),
+                                s.do_not_create,
+                            )
+                        })
+                        .collect();
+
+                    agent.storages_configs = new_config.storages.clone();
+                }
+            } else {
+                user_context.println(&format!("Warning: Agent with id {} has been removed from the configuration. Please restart the server to apply these changes.", agent.config.id)).await;
+            }
+        }
+
+        user_context.println("Reloaded agents configs").await;
+
+        Ok(())
     }
 }

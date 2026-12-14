@@ -22,6 +22,10 @@ pub enum ConfigError {
     #[error(
         "The keepalive interval config is in an invalid format: {0} (/general/keepalive_interval) [ex: 5s]"
     )]
+    FileServerStartTimeoutParseError(TimeParseError),
+    #[error(
+        "The file server start timeout config is in an invalid format: {0} (/general/file_server_start_timeout) [ex: 5s]"
+    )]
     KeepAliveIntervalParseError(TimeParseError),
     #[error(
         "The backup check interval config is in an invalid format: {0} (/general/backup_check_interval) [ex: 5m]"
@@ -100,7 +104,7 @@ pub enum ConfigError {
     )]
     ConfigFileWhenConfigUpdatedCommandNotString(String),
     #[error(
-        "The service \"config_files\"'s \"reload_timeout\" property is in an invalid format (ex. 5) (/services/{0}/config_files/N/reload_timeout)"
+        "The service \"config_files\"'s \"reload_timeout\" property is in an invalid format (ex. 5): {1} (/services/{0}/config_files/N/reload_timeout)"
     )]
     ConfigFileReloadTimeoutParseError(String, String),
     #[error(

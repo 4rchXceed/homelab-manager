@@ -1,19 +1,23 @@
 use std::sync::Arc;
 
-use application::generators::repositories::generator_config_registry::GeneratorConfigRegistry;
+use application::{
+    generators::repositories::generator_config_registry::GeneratorConfigRepository,
+    generic::repositories::reloadable::Reloadable,
+};
 use config::config::Config;
-use infrastructure::generators::inmemory::generator_config_registry::InMemoryGeneratorConfigRegistry;
+use infrastructure::generators::inmemory::generator_config_registry::InMemoryGeneratorConfigRepository;
 
-use crate::common::load_config::load_config;
+use crate::common::{generate_context::PanicContext, load_config::load_config};
 
-async fn setup() -> (Arc<InMemoryGeneratorConfigRegistry>, Config) {
+async fn setup() -> (Arc<InMemoryGeneratorConfigRepository>, Config) {
     let config = load_config(include_str!("configs/generator_registry_testdatas.yaml"));
 
-    let generator_config_registry = InMemoryGeneratorConfigRegistry::new();
+    let generator_config_registry = InMemoryGeneratorConfigRepository::new();
 
     generator_config_registry
-        .reload(config.generators_config.clone())
-        .await;
+        .reload(&config, Arc::new(PanicContext::new()))
+        .await
+        .expect("Failed to reload");
 
     return (Arc::new(generator_config_registry), config);
 }
@@ -35,7 +39,7 @@ async fn test_get_by_name() {
 
 #[tokio::test]
 async fn test_reload() {
-    let (generator_config_registry, config) = setup().await;
+    let (generator_config_registry, mut config) = setup().await;
 
     let configs = generator_config_registry.get_configs_testonly().await;
 
@@ -62,9 +66,7 @@ async fn test_reload() {
         "test123"
     );
 
-    let mut generator_configs = config.generators_config;
-
-    generator_configs.insert(
+    config.generators_config.insert(
         "generator3".to_string(),
         config::generator::config::GeneratorBaseConfig {
             id: "generator3".to_string(),
@@ -75,7 +77,10 @@ async fn test_reload() {
         },
     );
 
-    generator_config_registry.reload(generator_configs).await;
+    generator_config_registry
+        .reload(&config, Arc::new(PanicContext::new()))
+        .await
+        .expect("Failed to reload");
 
     let configs = generator_config_registry.get_configs_testonly().await;
 

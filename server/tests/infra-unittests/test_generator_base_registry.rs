@@ -1,29 +1,32 @@
 use std::sync::Arc;
 
-use application::generators::repositories::{
-    generator_bases_registry::GeneratorBaseRegistry,
-    generator_config_registry::GeneratorConfigRegistry,
+use application::{
+    generators::repositories::generator_bases_registry::GeneratorBaseRegistry,
+    generic::repositories::reloadable::Reloadable,
 };
 use infrastructure::generators::{
     bases::{bash::BashGeneratorBase, replace::ReplaceFileGeneratorBase},
     inmemory::{
         generator_base_registry::InMemoryGeneratorRegistry,
-        generator_config_registry::InMemoryGeneratorConfigRegistry,
+        generator_config_registry::InMemoryGeneratorConfigRepository,
     },
 };
 
-use crate::common::{load_config::load_config, testing_generator::TestingGenerator};
+use crate::common::{
+    generate_context::PanicContext, load_config::load_config, testing_generator::TestingGenerator,
+};
 
 async fn setup() -> InMemoryGeneratorRegistry {
     let config = load_config(include_str!(
         "configs/generator_base_registry_testdatas.yaml"
     ));
 
-    let generator_config_registry = Arc::new(InMemoryGeneratorConfigRegistry::new());
+    let generator_config_registry = Arc::new(InMemoryGeneratorConfigRepository::new());
 
     generator_config_registry
-        .reload(config.generators_config.clone())
-        .await;
+        .reload(&config, Arc::new(PanicContext::new()))
+        .await
+        .expect("Failed to reload");
 
     let generator_base_registry = InMemoryGeneratorRegistry::new(generator_config_registry);
 

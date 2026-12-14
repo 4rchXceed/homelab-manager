@@ -372,3 +372,10 @@ Added a CLI for the server (with socket support), and the base for the command s
 - Command system (executer + registry)
 - Added a test command: cli:test
 - Bugfixes + code improvements
+
+## LAST: 038d3fea8cc2111cdb16f3218f131b6d4330fab3
+Added "Daemon" frontend + config reload system
+- Added daemon frontend
+- Added everything that goes with the Daemon
+- Improved codebase + code quality
+- Added command: config:reload (hot-reloads the config)

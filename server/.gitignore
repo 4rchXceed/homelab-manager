@@ -5,4 +5,4 @@ test.db*
 src.old
 /services/
 db/
-/src/main.rs.old
+/src/main.old.rs

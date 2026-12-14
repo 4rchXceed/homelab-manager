@@ -59,6 +59,8 @@ impl Command for TestCliCommand {
 
         context.user_context.print(" on a single line").await;
 
+        context.user_context.println("\n").await;
+
         return Ok(());
     }
 }

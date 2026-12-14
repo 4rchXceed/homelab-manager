@@ -9,5 +9,7 @@
      "server/crates/consts",
      "server/crates/application",
      "server/crates/infrastructure",
-     "server/crates/frontends/cli"
- , "cli_client"]
+     "server/crates/frontends/cli",
+     "server/crates/frontends/daemon",
+     "cli_client"
+ ]

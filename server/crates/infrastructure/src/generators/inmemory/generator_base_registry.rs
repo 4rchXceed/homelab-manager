@@ -2,18 +2,18 @@ use std::sync::Arc;
 
 use application::generators::repositories::generator_base::GeneratorBase;
 use application::generators::repositories::generator_bases_registry::GeneratorBaseRegistry;
-use application::generators::repositories::generator_config_registry::GeneratorConfigRegistry;
+use application::generators::repositories::generator_config_registry::GeneratorConfigRepository;
 use async_trait::async_trait;
 use config::generator::config::GeneratorBaseConfig;
 use tokio::sync::RwLock;
 
 pub struct InMemoryGeneratorRegistry {
     pub generators: Arc<RwLock<Vec<Arc<dyn GeneratorBase>>>>,
-    pub configs: Arc<dyn GeneratorConfigRegistry>,
+    pub configs: Arc<dyn GeneratorConfigRepository>,
 }
 
 impl InMemoryGeneratorRegistry {
-    pub fn new(configs: Arc<dyn GeneratorConfigRegistry>) -> Self {
+    pub fn new(configs: Arc<dyn GeneratorConfigRepository>) -> Self {
         return Self {
             generators: Arc::new(RwLock::new(Vec::new())),
             configs: configs,

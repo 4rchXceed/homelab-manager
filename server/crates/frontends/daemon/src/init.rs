@@ -1,0 +1,274 @@
+use std::{sync::Arc, time::Duration};
+
+use application::{
+    agent::repositories::agents_repository::AgentsRepository,
+    database::repositories::{
+        agents_db::AgentsDb, ip_updates_db::IpUpdatesDb, services_db::ServicesDb,
+        user_vars_db::UserVarsDb,
+    },
+    file_server::{
+        repositories::file_server::FileServerProvider, usecases::starter::FileServerStarter,
+    },
+    generators::{
+        repositories::{
+            generator_bases_registry::GeneratorBaseRegistry,
+            generator_config_registry::GeneratorConfigRepository,
+        },
+        usecases::{generate::GenerateConfig, reload::ReloadService},
+    },
+    generic::{repositories::reloadable::Reloadable, usecases::reloader::ConfigReloader},
+    net::repositories::net_manager::NetworkManager,
+    services::{
+        repositories::services_repository::ServicesRepository,
+        usecases::{assign_service::AssignService, regenerate::RegenerateService},
+    },
+    var_provider::repositories::var_provider_registry::VarProviderRegistry,
+};
+use clap::Parser;
+use config::{config::Config, loader::ConfigLoader};
+use infrastructure::{
+    agent::inmemory::agent_repository::InMemoryAgentsRepository,
+    database::turso::{
+        agents::TursoAgentsDb, backups::TursoBackupsDb, connection::TursoDbConnection,
+        ip_updates::TursoIpUpdatesDb, services::TursoServicesDb, user_vars::TursoUserVarsDb,
+    },
+    file_server::rclone::file_server::RCloneFileServer,
+    generators::{
+        bases::{bash::BashGeneratorBase, replace::ReplaceFileGeneratorBase},
+        inmemory::{
+            generator_base_registry::InMemoryGeneratorRegistry,
+            generator_config_registry::InMemoryGeneratorConfigRepository,
+        },
+    },
+    init_app,
+    logger::simple_logger::init::init_logger,
+    net::rustls::network_manager::RustlsNetworkManager,
+    services::inmemory::services_repository::InMemoryServicesRepository,
+    var_provider::{
+        inmemeory::var_provider_registry::InMemoryVarProviderRegistry,
+        types::{ip::IpVarProvider, string::StringVarProvider, user_var::UserVarProvider},
+    },
+};
+use log::warn;
+
+use crate::{
+    cli_args::DaemonCliArgs,
+    contexts::startup_user_context::StartupUserContext,
+    errors::DaemonStartupError,
+    utils::run_params::{get_config_path, is_reloading_mode, set_params},
+};
+
+pub fn pre_init() -> Result<(Config, Arc<StartupUserContext>), DaemonStartupError> {
+    let args = DaemonCliArgs::parse();
+
+    set_params(&args);
+
+    let config_path = get_config_path();
+
+    init_app().map_err(|e| DaemonStartupError::FailedToInitializeDependencies(e.to_string()))?;
+
+    let config = ConfigLoader::with_path(config_path)
+        .load()
+        .map_err(|e| DaemonStartupError::FailedToLoadConfig(e))?
+        .0;
+
+    init_logger(config.config_general.log_level)
+        .map_err(|e| DaemonStartupError::FailedToInitLogger(e.to_string()))?;
+
+    let user_context = Arc::new(StartupUserContext::new());
+
+    Ok((config, user_context))
+}
+
+pub async fn db_init(
+    config: &Config,
+) -> Result<
+    (
+        Arc<TursoDbConnection>,
+        Arc<dyn AgentsDb>,
+        Arc<dyn ServicesDb>,
+        Arc<dyn UserVarsDb>,
+        Arc<dyn IpUpdatesDb>,
+    ),
+    DaemonStartupError,
+> {
+    let db = Arc::new(
+        TursoDbConnection::new(config.config_general.database_file.clone())
+            .await
+            .map_err(|e| DaemonStartupError::FailedToInitDatabaseConnection(e.to_string()))?,
+    );
+
+    let agents_db = Arc::new(TursoAgentsDb::new(db.clone()));
+    let backups_db = Arc::new(TursoBackupsDb::new(db.clone()));
+    let services_db = Arc::new(TursoServicesDb::new(db.clone(), backups_db));
+    let user_vars_db = Arc::new(TursoUserVarsDb::new(db.clone()));
+    let ip_updates_db = Arc::new(TursoIpUpdatesDb::new(db.clone()));
+
+    Ok((db, agents_db, services_db, user_vars_db, ip_updates_db))
+}
+
+pub async fn repos_init(
+    config: &Config,
+    user_context: Arc<StartupUserContext>,
+    agents_db: &Arc<dyn AgentsDb>,
+    services_db: &Arc<dyn ServicesDb>,
+    user_vars_db: &Arc<dyn UserVarsDb>,
+    ip_updates_db: &Arc<dyn IpUpdatesDb>,
+) -> Result<
+    (
+        Vec<Arc<dyn Reloadable + 'static>>,
+        Arc<dyn AgentsRepository>,
+        Arc<dyn ServicesRepository>,
+        Arc<dyn GeneratorConfigRepository>,
+    ),
+    DaemonStartupError,
+> {
+    let mut reloadables: Vec<Arc<dyn Reloadable>> = Vec::new();
+
+    let agent_repo = Arc::new(InMemoryAgentsRepository::new(
+        agents_db.clone(),
+        config.agents_config.clone(),
+    ));
+    reloadables.push(agent_repo.clone());
+
+    agent_repo
+        .ensure_agents()
+        .await
+        .map_err(|e| DaemonStartupError::FailedToEnsureAgents(e.to_string()))?;
+
+    let services_repo = Arc::new(InMemoryServicesRepository::new(
+        services_db.clone(),
+        user_vars_db.clone(),
+        ip_updates_db.clone(),
+    ));
+    reloadables.push(services_repo.clone());
+
+    services_repo
+        .ensure_services(config.services_config.clone())
+        .await
+        .map_err(|e| DaemonStartupError::FailedToEnsureServices(e.to_string()))?;
+
+    let generator_config_repo = Arc::new(InMemoryGeneratorConfigRepository::new());
+    reloadables.push(generator_config_repo.clone());
+
+    if !is_reloading_mode().await {
+        generator_config_repo
+            .reload(config, user_context.clone())
+            .await
+            .map_err(|e| DaemonStartupError::FailedToReloadGeneratorConfigRepo(e.to_string()))?;
+    } else {
+        warn!("Reload config skipped because in reloading mode...");
+    }
+
+    Ok((
+        reloadables,
+        agent_repo,
+        services_repo,
+        generator_config_repo,
+    ))
+}
+
+pub async fn registries_init(
+    user_vars_db: &Arc<dyn UserVarsDb>,
+    agent_repo: &Arc<dyn AgentsRepository>,
+    services_repo: &Arc<dyn ServicesRepository>,
+    generator_config_repo: &Arc<dyn GeneratorConfigRepository>,
+) -> (Arc<dyn VarProviderRegistry>, Arc<dyn GeneratorBaseRegistry>) {
+    // Registries
+    // --- Var provider registry
+    let var_provider_registry = Arc::new(InMemoryVarProviderRegistry::new());
+
+    let string_var_provider = Arc::new(StringVarProvider::new());
+    var_provider_registry.add(string_var_provider).await;
+
+    let user_var_provider = Arc::new(UserVarProvider::new(user_vars_db.clone()));
+    var_provider_registry.add(user_var_provider).await;
+
+    let ip_var_provider = Arc::new(IpVarProvider::new(
+        services_repo.clone(),
+        agent_repo.clone(),
+    ));
+    var_provider_registry.add(ip_var_provider).await;
+
+    // --- Generator bases registry
+    let generator_bases_registry = Arc::new(InMemoryGeneratorRegistry::new(
+        generator_config_repo.clone(),
+    ));
+
+    generator_bases_registry
+        .add(Arc::new(BashGeneratorBase::new()))
+        .await;
+
+    generator_bases_registry
+        .add(Arc::new(ReplaceFileGeneratorBase::new()))
+        .await;
+
+    (var_provider_registry, generator_bases_registry)
+}
+
+pub fn usecases_init(
+    services_db: &Arc<dyn ServicesDb>,
+    reloadables: Vec<Arc<dyn Reloadable>>,
+    agent_repo: &Arc<dyn AgentsRepository>,
+    services_repo: &Arc<dyn ServicesRepository>,
+    var_provider_registry: &Arc<dyn VarProviderRegistry>,
+    generator_bases_registry: &Arc<dyn GeneratorBaseRegistry>,
+) -> (Arc<ConfigReloader>, Arc<AssignService>) {
+    // Usecases
+
+    let reloader = Arc::new(ConfigReloader::new(reloadables));
+
+    let reload = ReloadService::new();
+
+    let generate_usecase = GenerateConfig::new(
+        generator_bases_registry.clone(),
+        var_provider_registry.clone(),
+    );
+
+    let regenerate_service_usecase = RegenerateService::new(
+        services_repo.clone(),
+        agent_repo.clone(),
+        generate_usecase,
+        reload,
+    );
+
+    // The "assign" usecase
+    let assign_usecase = Arc::new(AssignService::new(
+        services_repo.clone(),
+        services_db.clone(),
+        regenerate_service_usecase,
+    ));
+
+    (reloader, assign_usecase)
+}
+
+pub async fn server_init(
+    config: &Config,
+    agent_repo: &Arc<dyn AgentsRepository>,
+) -> Result<(Arc<dyn FileServerProvider>, Arc<dyn NetworkManager>), DaemonStartupError> {
+    let file_server = Arc::new(
+        RCloneFileServer::new(&config.config_general)
+            .map_err(|e| DaemonStartupError::FailedToStartFileServer(e.to_string()))?,
+    );
+
+    let starter = FileServerStarter::new(file_server.clone());
+
+    starter
+        .start_and_wait(Duration::from_secs(
+            config.config_general.file_server_start_timeout as u64,
+        ))
+        .await
+        .map_err(|e| DaemonStartupError::FailedToWaitForFileServerStartup(e.to_string()))?;
+
+    let network_manager = Arc::new(
+        RustlsNetworkManager::listen(
+            config.config_general.net_config.server_port,
+            config.config_general.clone(),
+            agent_repo.clone(),
+        )
+        .await
+        .map_err(|e| DaemonStartupError::FailedToStartServer(e.to_string()))?,
+    );
+
+    Ok((file_server, network_manager))
+}

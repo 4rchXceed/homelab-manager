@@ -5,8 +5,9 @@ use crate::{
     generic::{fileserver_auth::FileServerAuthConfig, net::NetConfig},
 };
 use consts::{
-    DEFAULT_BACKUP_CHECK_INTERVAL, DEFAULT_DATABASE_FILE_PATH, DEFAULT_KEEPALIVE_INTERVAL,
-    DEFAULT_LOG_LEVEL, DEFAULT_SERVICES_FOLDER, DEFAULT_STARTUP_TIMEOUT, DEFAULT_UNIX_SOCKET_PATH,
+    DEFAULT_BACKUP_CHECK_INTERVAL, DEFAULT_DATABASE_FILE_PATH, DEFAULT_FILESERVER_STARTUP_TIMEOUT,
+    DEFAULT_KEEPALIVE_INTERVAL, DEFAULT_LOG_LEVEL, DEFAULT_SERVICES_FOLDER,
+    DEFAULT_STARTUP_TIMEOUT, DEFAULT_UNIX_SOCKET_PATH,
 };
 use utils::config::parse_time;
 
@@ -20,6 +21,7 @@ pub struct GeneralConfig {
     pub keepalive_interval: usize,
     pub notifications_urls: Vec<String>,
     pub file_server_auth: FileServerAuthConfig,
+    pub file_server_start_timeout: usize,
     pub backup_check_interval: usize,
     pub log_level: log::Level,
 }
@@ -33,11 +35,7 @@ impl GeneralConfig {
             .as_str()
             .unwrap_or(DEFAULT_DATABASE_FILE_PATH);
 
-        let net_config = NetConfig::from_yaml(&yaml["net"]);
-        if net_config.is_err() {
-            return Err(net_config.err().unwrap());
-        }
-        let net_config = net_config.unwrap();
+        let net_config = NetConfig::from_yaml(&yaml["net"])?;
 
         let unix_socket_path = yaml["cli_socket_path"]
             .as_str()
@@ -46,24 +44,14 @@ impl GeneralConfig {
         let startup_timeout_raw = yaml["startup_timeout"]
             .as_str()
             .unwrap_or(DEFAULT_STARTUP_TIMEOUT);
-        let startup_timeout = parse_time(startup_timeout_raw);
-        if startup_timeout.is_err() {
-            return Err(ConfigError::StartupTimeoutParseError(
-                startup_timeout.err().unwrap(),
-            ));
-        }
-        let startup_timeout = startup_timeout.unwrap();
+        let startup_timeout = parse_time(startup_timeout_raw)
+            .map_err(|e| ConfigError::StartupTimeoutParseError(e))?;
 
         let keepalive_interval_raw = yaml["keepalive_interval"]
             .as_str()
             .unwrap_or(DEFAULT_KEEPALIVE_INTERVAL);
-        let keepalive_interval = parse_time(keepalive_interval_raw);
-        if keepalive_interval.is_err() {
-            return Err(ConfigError::KeepAliveIntervalParseError(
-                keepalive_interval.err().unwrap(),
-            ));
-        }
-        let keepalive_interval = keepalive_interval.unwrap();
+        let keepalive_interval = parse_time(keepalive_interval_raw)
+            .map_err(|e| ConfigError::KeepAliveIntervalParseError(e))?;
 
         let notifications_urls: Vec<String> = yaml["notifications_urls"]
             .as_vec()
@@ -77,22 +65,19 @@ impl GeneralConfig {
             return Err(ConfigError::FileServerAuthMissing);
         }
 
-        let file_server_auth = FileServerAuthConfig::from_yaml(file_server_auth_raw);
-        if file_server_auth.is_err() {
-            return Err(file_server_auth.err().unwrap());
-        }
-        let file_server_auth = file_server_auth.unwrap();
+        let file_server_auth = FileServerAuthConfig::from_yaml(file_server_auth_raw)?;
+
+        let file_server_start_timeout_raw = yaml["file_server_start_timeout"]
+            .as_str()
+            .unwrap_or(DEFAULT_FILESERVER_STARTUP_TIMEOUT);
+        let file_server_start_timeout = parse_time(file_server_start_timeout_raw)
+            .map_err(|e| ConfigError::FileServerStartTimeoutParseError(e))?;
 
         let backup_check_interval_raw = yaml["backup_check_interval"]
             .as_str()
             .unwrap_or(DEFAULT_BACKUP_CHECK_INTERVAL);
-        let backup_check_interval = parse_time(backup_check_interval_raw);
-        if backup_check_interval.is_err() {
-            return Err(ConfigError::BackupCheckIntervalParseError(
-                backup_check_interval.err().unwrap(),
-            ));
-        }
-        let backup_check_interval = backup_check_interval.unwrap();
+        let backup_check_interval = parse_time(backup_check_interval_raw)
+            .map_err(|e| ConfigError::BackupCheckIntervalParseError(e))?;
 
         let log_level = yaml["log_level"].as_str().unwrap_or(DEFAULT_LOG_LEVEL);
 
@@ -116,6 +101,7 @@ impl GeneralConfig {
             keepalive_interval: keepalive_interval,
             notifications_urls: notifications_urls,
             file_server_auth: file_server_auth,
+            file_server_start_timeout: file_server_start_timeout,
             backup_check_interval: backup_check_interval,
             log_level,
         });

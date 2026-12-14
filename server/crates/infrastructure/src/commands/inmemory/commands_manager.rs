@@ -5,6 +5,7 @@ use application::{
         cmd_context::CmdContext,
         repositories::{command::Command, commands_manager::CommandsManager},
     },
+    generic::usecases::reloader::ConfigReloader,
     interactions::repositories::user_context::UserContext,
 };
 use async_trait::async_trait;
@@ -12,12 +13,16 @@ use tokio::sync::RwLock;
 
 pub struct InMemoryCommandsManager {
     commands_map: Arc<RwLock<HashMap<String, Arc<dyn Command>>>>,
+    get_config_path: fn() -> String,
+    config_reloader: Arc<ConfigReloader>,
 }
 
 impl InMemoryCommandsManager {
-    pub fn new() -> Self {
+    pub fn new(get_config_path: fn() -> String, config_reloader: Arc<ConfigReloader>) -> Self {
         Self {
             commands_map: Arc::new(RwLock::new(HashMap::new())),
+            get_config_path,
+            config_reloader,
         }
     }
 }
@@ -40,6 +45,9 @@ impl CommandsManager for InMemoryCommandsManager {
     ) {
         match command_name {
             "help" => {
+                user_context.println("Please use cli:help. Thanks!").await;
+            }
+            "cli:help" => {
                 if let Some(command_name) = args.get(0) {
                     let commands_map = self.commands_map.read().await;
 
@@ -68,6 +76,12 @@ impl CommandsManager for InMemoryCommandsManager {
                     for command_name in commands_map.keys() {
                         user_context.println(&format!("- {}", command_name)).await;
                     }
+
+                    user_context
+                        .println(
+                            "Use 'cli:help <command_name>' to get help for a specific command.",
+                        )
+                        .await;
                 }
             }
             _ => {
@@ -76,6 +90,8 @@ impl CommandsManager for InMemoryCommandsManager {
                 if let Some(command) = commands_map.get(command_name) {
                     let context = CmdContext {
                         user_context: user_context.clone(),
+                        get_config_path: self.get_config_path,
+                        config_reloader: self.config_reloader.clone(),
                     };
 
                     let result = command.execute(&context, args.to_vec()).await;

@@ -36,32 +36,14 @@ impl BackupConfig {
         let schedule_raw = yaml["schedule"]
             .as_str()
             .ok_or(ConfigError::BackupConfigScheduleMissing(String::from(id)))?;
-        let max_size = parse_file_size(max_size_raw);
-        if max_size.is_err() {
-            return Err(ConfigError::BackupConfigMaxSizeParseError(
-                String::from(id),
-                max_size.err().unwrap(),
-            ));
-        }
-        let max_size = max_size.unwrap();
+        let max_size = parse_file_size(max_size_raw)
+            .map_err(|e| ConfigError::BackupConfigMaxSizeParseError(String::from(id), e))?;
 
-        let max_age = parse_time(max_age_raw);
-        if max_age.is_err() {
-            return Err(ConfigError::BackupConfigMaxAgeParseError(
-                String::from(id),
-                max_age.err().unwrap(),
-            ));
-        }
-        let max_age = max_age.unwrap();
+        let max_age = parse_time(max_age_raw)
+            .map_err(|e| ConfigError::BackupConfigMaxAgeParseError(String::from(id), e))?;
 
-        let schedule = parse_time(schedule_raw);
-        if schedule.is_err() {
-            return Err(ConfigError::BackupConfigScheduleParseError(
-                String::from(id),
-                schedule.err().unwrap(),
-            ));
-        }
-        let schedule = schedule.unwrap();
+        let schedule = parse_time(schedule_raw)
+            .map_err(|e| ConfigError::BackupConfigScheduleParseError(String::from(id), e))?;
 
         let no_backup_on_creation = yaml["no_backup_on_creation"].as_bool().unwrap_or(false);
 

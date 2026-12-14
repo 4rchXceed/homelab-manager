@@ -1,6 +1,11 @@
-use application::database::repositories::ip_updates_db::IpUpdatesDb;
 use application::database::repositories::user_vars_db::UserVarsDb;
+use application::interactions::repositories::user_context::UserContext;
 use application::services::repositories::services_repository::ServicesRepository;
+use application::{
+    database::repositories::ip_updates_db::IpUpdatesDb,
+    generic::repositories::reloadable::Reloadable,
+};
+use config::config::Config;
 use config::service::config::ServiceConfig;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -9,7 +14,7 @@ use application::database::repositories::services_db::ServicesDb;
 use application::generators::usecases::errors::GenerateConfigError;
 use async_trait::async_trait;
 use domain::services::service::Service;
-use log::trace;
+use log::{error, trace};
 use thiserror::Error;
 use tokio::sync::{Mutex, RwLock};
 use turso::core::alloc::Vec;
@@ -48,41 +53,8 @@ impl InMemoryServicesRepository {
             ip_updates_db: ip_updates_db,
         };
     }
-}
 
-#[async_trait]
-impl ServicesRepository for InMemoryServicesRepository {
-    async fn ensure_services(
-        &self,
-        services: HashMap<String, ServiceConfig>,
-    ) -> Result<(), String> {
-        let mut services_write = self.services.write().await;
-
-        for (service_id_str, service) in services {
-            let service = self
-                .services_db
-                .ensure_service(service)
-                .await
-                .map_err(|e| format!("Failed to ensure service into db: {}", e))?;
-
-            services_write.insert(service_id_str, Arc::new(Mutex::new(service)));
-        }
-
-        return Ok(());
-    }
-
-    async fn get_assigned_agent(&self, service_id: String) -> Result<Option<String>, String> {
-        let service_found = self
-            .get_service(service_id.clone())
-            .await?
-            .ok_or(format!("Service with ID: {} not found", service_id.clone()))?;
-
-        let service_found = service_found.lock().await;
-
-        return Ok(service_found.agent_host_id.clone());
-    }
-
-    async fn reload(&self, _: String) -> Result<(), String> {
+    pub async fn reload_vars_deps(&self) -> Result<(), String> {
         let services = self.services.read().await;
 
         // Update the user vars & ip vars
@@ -167,6 +139,39 @@ impl ServicesRepository for InMemoryServicesRepository {
 
         return Ok(());
     }
+}
+
+#[async_trait]
+impl ServicesRepository for InMemoryServicesRepository {
+    async fn ensure_services(
+        &self,
+        services: HashMap<String, ServiceConfig>,
+    ) -> Result<(), String> {
+        let mut services_write = self.services.write().await;
+
+        for (service_id_str, service) in services {
+            let service = self
+                .services_db
+                .ensure_service(service)
+                .await
+                .map_err(|e| format!("Failed to ensure service into db: {}", e))?;
+
+            services_write.insert(service_id_str, Arc::new(Mutex::new(service)));
+        }
+
+        return Ok(());
+    }
+
+    async fn get_assigned_agent(&self, service_id: String) -> Result<Option<String>, String> {
+        let service_found = self
+            .get_service(service_id.clone())
+            .await?
+            .ok_or(format!("Service with ID: {} not found", service_id.clone()))?;
+
+        let service_found = service_found.lock().await;
+
+        return Ok(service_found.agent_host_id.clone());
+    }
 
     async fn get_service(&self, service_id: String) -> Result<Option<Arc<Mutex<Service>>>, String> {
         let services = self.services.read().await;
@@ -177,5 +182,50 @@ impl ServicesRepository for InMemoryServicesRepository {
             .map(|(_, s)| s.clone());
 
         return Ok(service_found);
+    }
+}
+
+#[async_trait]
+impl Reloadable for InMemoryServicesRepository {
+    async fn reload(
+        &self,
+        config: &Config,
+        _user_context: Arc<dyn UserContext>,
+    ) -> Result<(), String> {
+        let services_config = config.services_config.clone();
+
+        for (service_id, service_config) in services_config {
+            let service = self
+                .services_db
+                .ensure_service(service_config)
+                .await
+                .map_err(|e| format!("Failed to ensure service into db: {}", e))?;
+
+            if let Some(service_mutex) = self.services.write().await.get_mut(&service_id) {
+                let mut service_locked = service_mutex.lock().await;
+                *service_locked = service;
+
+                error!("TODO: Calculate with last known service cfg if reload is needed!!!");
+            } else {
+                self.services
+                    .write()
+                    .await
+                    .insert(service_id.clone(), Arc::new(Mutex::new(service)));
+            }
+        }
+
+        for service_id in self.services.read().await.keys() {
+            if !config.services_config.contains_key(service_id) {
+                self.services.write().await.remove(service_id);
+
+                error!("TODO: Implement service stop!!");
+            }
+        }
+
+        self.reload_vars_deps()
+            .await
+            .map_err(|e| format!("Failed to reload vars deps: {}", e))?;
+
+        return Ok(());
     }
 }

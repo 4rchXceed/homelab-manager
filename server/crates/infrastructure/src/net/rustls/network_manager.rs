@@ -129,7 +129,7 @@ impl RustlsNetworkManager {
 
 #[async_trait]
 impl NetworkManager for RustlsNetworkManager {
-    async fn accept_new_auth_agent(&self) -> Result<Arc<dyn AgentConnection>, String> {
+    async fn accept_new_auth_agent(&self) -> Result<(Arc<dyn AgentConnection>, String), String> {
         let mut tls_stream = self.accept_new().await?;
 
         let agent = self
@@ -148,11 +148,11 @@ impl NetworkManager for RustlsNetworkManager {
         let mut keepalive_threads = self.keepalive_threads.write().await;
 
         let keepalive_thread = self
-            .start_keepalive_thread(agent_net.clone(), self.keepalive_interval, agent.id)
+            .start_keepalive_thread(agent_net.clone(), self.keepalive_interval, agent.id.clone())
             .await;
 
         keepalive_threads.push(keepalive_thread);
 
-        return Ok(agent_net);
+        return Ok((agent_net, agent.id));
     }
 }

@@ -1,6 +1,4 @@
-use std::sync::Arc;
-
-use consts::DEFAULT_FILE_SERVER_TIMEOUT;
+use std::{sync::Arc, time::Duration};
 
 use crate::file_server::repositories::file_server::FileServerProvider;
 
@@ -15,11 +13,11 @@ impl FileServerStarter {
         };
     }
 
-    pub async fn start_and_wait(&self) -> Result<(), String> {
+    pub async fn start_and_wait(&self, timeout: Duration) -> Result<(), String> {
         self.file_server_provider.start_threaded().await?;
 
         self.file_server_provider
-            .wait_until_started(DEFAULT_FILE_SERVER_TIMEOUT)
+            .wait_until_started(timeout)
             .await?;
 
         return Ok(());

@@ -4,12 +4,10 @@ use application::{
     agent::repositories::agents_repository::AgentsRepository,
     database::repositories::{ip_updates_db::IpUpdatesDb, user_vars_db::UserVarsDb},
     generators::{
-        repositories::{
-            generator_bases_registry::GeneratorBaseRegistry,
-            generator_config_registry::GeneratorConfigRegistry,
-        },
+        repositories::generator_bases_registry::GeneratorBaseRegistry,
         usecases::{generate::GenerateConfig, reload::ReloadService},
     },
+    generic::repositories::reloadable::Reloadable,
     services::{
         repositories::services_repository::ServicesRepository,
         usecases::{assign_service::AssignService, regenerate::RegenerateService},
@@ -18,14 +16,14 @@ use application::{
 use config::config::Config;
 use domain::agent::protocol::message::{GeneratorMode, ServerToAgentMsg};
 use infrastructure::{
-    agent::inmemory::agent_repository::InMemoryAgentRepository,
+    agent::inmemory::agent_repository::InMemoryAgentsRepository,
     database::turso::{
         agents::TursoAgentsDb, backups::TursoBackupsDb, connection::TursoDbConnection,
         ip_updates::TursoIpUpdatesDb, services::TursoServicesDb, user_vars::TursoUserVarsDb,
     },
     generators::inmemory::{
         generator_base_registry::InMemoryGeneratorRegistry,
-        generator_config_registry::InMemoryGeneratorConfigRegistry,
+        generator_config_registry::InMemoryGeneratorConfigRepository,
     },
     services::inmemory::services_repository::InMemoryServicesRepository,
     var_provider::{
@@ -41,7 +39,7 @@ use crate::common::{
 };
 
 async fn setup() -> (
-    Arc<dyn ServicesRepository>,
+    Arc<InMemoryServicesRepository>,
     Arc<TursoDbConnection>,
     Arc<TestingAgentConnection>,
     Arc<dyn UserVarsDb>,
@@ -67,7 +65,7 @@ async fn setup() -> (
     let agent_net = Arc::new(TestingAgentConnection::new());
 
     // Agent setup
-    let agent_repo = Arc::new(InMemoryAgentRepository::new(
+    let agent_repo = Arc::new(InMemoryAgentsRepository::new(
         agents_db,
         config.agents_config.clone(),
     ));
@@ -82,10 +80,11 @@ async fn setup() -> (
         .expect("Failed to set agent's net");
 
     // GeneratorConfig repo setup
-    let generator_config_registries = Arc::new(InMemoryGeneratorConfigRegistry::new());
+    let generator_config_registries = Arc::new(InMemoryGeneratorConfigRepository::new());
     generator_config_registries
-        .reload(config.generators_config.clone())
-        .await;
+        .reload(&config, Arc::new(PanicContext::new()))
+        .await
+        .expect("Failed to reload");
 
     // GeneratorBase repo setup
     let generator_bases_registry =
@@ -235,7 +234,7 @@ async fn test_reload() {
         .expect("Failed to save dependencies");
 
     service_repo
-        .reload(String::from("reload_service"))
+        .reload_vars_deps()
         .await
         .expect("Failed to reload service 'reload_service'");
 

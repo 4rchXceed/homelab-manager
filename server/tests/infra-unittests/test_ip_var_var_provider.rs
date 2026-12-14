@@ -11,14 +11,14 @@ use application::{
     var_provider::{context::VarProviderContext, repositories::var_provider::VarProvider},
 };
 use infrastructure::{
-    agent::inmemory::agent_repository::InMemoryAgentRepository,
+    agent::inmemory::agent_repository::InMemoryAgentsRepository,
     database::turso::{
         agents::TursoAgentsDb, backups::TursoBackupsDb, ip_updates::TursoIpUpdatesDb,
         services::TursoServicesDb, user_vars::TursoUserVarsDb,
     },
     generators::inmemory::{
         generator_base_registry::InMemoryGeneratorRegistry,
-        generator_config_registry::InMemoryGeneratorConfigRegistry,
+        generator_config_registry::InMemoryGeneratorConfigRepository,
     },
     services::inmemory::services_repository::InMemoryServicesRepository,
     var_provider::{
@@ -68,7 +68,7 @@ async fn setup() -> (TempDir, Arc<dyn VarProvider>, AssignService) {
         .await
         .expect("Failed to ensure agent");
 
-    let agent_repository = Arc::new(InMemoryAgentRepository::new(
+    let agent_repository = Arc::new(InMemoryAgentsRepository::new(
         agents_db,
         config.agents_config.clone(),
     ));
@@ -107,7 +107,7 @@ async fn setup() -> (TempDir, Arc<dyn VarProvider>, AssignService) {
 
     let reload = ReloadService::new();
 
-    let generator_config_reg = Arc::new(InMemoryGeneratorConfigRegistry::new());
+    let generator_config_reg = Arc::new(InMemoryGeneratorConfigRepository::new());
 
     let generator_registry = Arc::new(InMemoryGeneratorRegistry::new(generator_config_reg));
 

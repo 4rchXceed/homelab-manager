@@ -45,7 +45,9 @@ impl AgentConfig {
             let storage_id = key
                 .as_str()
                 .ok_or(ConfigError::AgentStorageIdInvalid(id.clone()))?;
+
             let storage_config = StorageConfig::from_yaml(storage, storage_id.to_string())?;
+
             storages.insert(storage_id.to_string(), storage_config);
         }
 

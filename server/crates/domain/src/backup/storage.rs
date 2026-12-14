@@ -15,6 +15,8 @@ impl Storage {
         fallback: String,
         do_not_create: bool,
     ) -> Self {
+        // TODO: Validate on the agent, and set is_invalid
+
         return Storage {
             id: id,
             path: path,

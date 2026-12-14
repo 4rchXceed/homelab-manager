@@ -132,10 +132,16 @@ impl CliRunner {
                 None => continue,
             };
 
-            if command_name == "exit" {
+            if command_name == "cli:exit" {
                 user_context.println("Bye ^.^").await;
 
                 break Ok(());
+            }
+
+            if command_name == "exit" {
+                user_context.println("Please use cli:exit. Thanks!").await;
+
+                continue;
             }
 
             let args: Vec<String> = parts.map(|s| s.to_string()).collect();

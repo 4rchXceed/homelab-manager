@@ -84,4 +84,3 @@ agents:
         do_not_create: false
       storage02:
         path: storage02
-      fallback: storage01

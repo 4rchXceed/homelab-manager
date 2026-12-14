@@ -1,11 +1,7 @@
-use std::collections::HashMap;
-
 use async_trait::async_trait;
 use config::generator::config::GeneratorBaseConfig;
 
 #[async_trait]
-pub trait GeneratorConfigRegistry: Send + Sync {
-    async fn reload(&self, configs: HashMap<String, GeneratorBaseConfig>);
-
+pub trait GeneratorConfigRepository: Send + Sync {
     async fn get_config(&self, name: String) -> Option<GeneratorBaseConfig>;
 }

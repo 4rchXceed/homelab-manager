@@ -1,11 +1,11 @@
 mod common;
+mod test_agent_repo;
 mod test_agents_database;
 mod test_backups_db;
 mod test_bash_generator;
 mod test_certgen;
 mod test_generator_base_registry;
 mod test_generator_registry;
-mod test_inmemory_agent_repo;
 mod test_ip_updates_db;
 mod test_ip_var_var_provider;
 mod test_replace_generator;
