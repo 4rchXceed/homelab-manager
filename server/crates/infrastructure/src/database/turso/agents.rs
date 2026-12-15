@@ -16,6 +16,7 @@ impl TursoAgentsDb {
 }
 
 #[async_trait]
+
 impl AgentsDb for TursoAgentsDb {
     async fn get_reverse_api_key_for_agent(
         &self,
@@ -62,5 +63,18 @@ impl AgentsDb for TursoAgentsDb {
 
             return Ok(reverse_api_key);
         }
+    }
+
+    async fn disable_agent(&self, agent_id: String) -> Result<(), String> {
+        let conn = self
+            .database_conn
+            .create_connection()
+            .map_err(|e| e.to_string())?;
+
+        conn.execute(sql!(disable_agent), (agent_id,))
+            .await
+            .map_err(|e| e.to_string())?;
+
+        Ok(())
     }
 }

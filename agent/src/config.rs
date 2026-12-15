@@ -16,10 +16,11 @@ pub struct Config {
     pub certificate_path: String, // Required
     pub database_path: String,    // Optional
     // Connection
-    pub server_host: String,         // Required
-    pub server_port: u16,            // Optional
-    pub file_server_port: u16,       // Optional
-    pub backup_relay_port: u16,      // Optional
+    pub server_host: String,   // Required
+    pub server_port: u16,      // Optional
+    pub file_server_port: u16, // Optional
+    #[allow(dead_code)]
+    pub backup_relay_port: u16, // Optional
     pub keepalive_max_interval: u64, // Optional
     // Other (optional)
     pub log_level: String,          // Optional

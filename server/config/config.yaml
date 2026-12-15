@@ -9,14 +9,15 @@ config:
       - 192.168.1.249
       - 127.0.0.1
     cert_dir: "./certs"
-  cli_socket_path: "/tmp/homelab-manager.sock" # TODO
+  #cli_socket_path: "\\\\.\\pipe\\homelab-manager.sock" # On Windows, use a named pipe path
+  cli_socket_path: "/tmp/homelab-manager.sock" # On Unix-like systems, use a socket path
   startup_timeout: 120s # TODO / TO IMPROVE THE WAY THIS IS HANDLED
   keepalive_interval: 10s
   file_server_auth:
     username: admin
     password: pass
   backup_check_interval: 1s # TODO / TO IMPROVE THE WAY THIS IS HANDLED
-  log_level: debug
+  log_level: trace
 
 generators:
   generator_name:
@@ -53,9 +54,12 @@ services:
         max_age: 1y # TODO
         schedule: 12h # TODO
         no_backup_on_creation: false # TODO
+    stop_cmd:
+      - docker compose stop
+    stop_timeout: 5s
     config_files:
       - path: .env
-        when_config_updated:
+        reload_cmd:
           - docker compose restart
           - echo "Config updated" >> ./config_update.log
         reload_timeout: 5s

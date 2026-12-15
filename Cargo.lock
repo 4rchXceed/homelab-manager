@@ -570,6 +570,8 @@ version = "0.1.0"
 dependencies = [
  "consts",
  "log",
+ "serde",
+ "serde_json",
  "tempdir",
  "thiserror",
  "utils",

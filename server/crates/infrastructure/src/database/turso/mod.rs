@@ -1,5 +1,7 @@
 pub mod agents;
 pub mod backups;
+pub mod compared_config;
+pub mod config_db;
 pub mod connection;
 pub mod error;
 pub mod ip_updates;

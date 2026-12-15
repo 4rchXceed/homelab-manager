@@ -19,7 +19,7 @@ impl ConfigFile {
 
         return ConfigFile {
             path: config.path.clone(),
-            commands_when_updated: config.when_config_updated.clone(),
+            commands_when_updated: config.reload_cmd.clone(),
             reload_timeout: config.reload_timeout as u64,
             service_generators: service_generators,
         };

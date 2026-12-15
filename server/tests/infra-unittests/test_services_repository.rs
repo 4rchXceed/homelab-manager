@@ -5,12 +5,15 @@ use application::{
     database::repositories::{ip_updates_db::IpUpdatesDb, user_vars_db::UserVarsDb},
     generators::{
         repositories::generator_bases_registry::GeneratorBaseRegistry,
-        usecases::{generate::GenerateConfig, reload::ReloadService},
+        usecases::generate::GenerateConfig,
     },
     generic::repositories::reloadable::Reloadable,
     services::{
         repositories::services_repository::ServicesRepository,
-        usecases::{assign_service::AssignService, regenerate::RegenerateService},
+        usecases::{
+            assign_service::AssignService, regenerate::RegenerateService, reload::ReloadService,
+            stop::StopService,
+        },
     },
 };
 use config::config::Config;
@@ -112,14 +115,21 @@ async fn setup() -> (
         services_db.clone(),
         user_vars_db.clone(),
         ip_updates_db.clone(),
+        StopService::new(agent_repo.clone()),
     ));
 
     let reload = ReloadService::new();
 
-    let generate =
-        RegenerateService::new(service_repo.clone(), agent_repo, generate_config, reload);
+    let generate = RegenerateService::new(
+        service_repo.clone(),
+        agent_repo.clone(),
+        generate_config,
+        reload,
+    );
 
-    let assign = AssignService::new(service_repo.clone(), services_db, generate);
+    let stop_service = StopService::new(agent_repo.clone());
+
+    let assign = AssignService::new(service_repo.clone(), services_db, generate, stop_service);
 
     return (
         service_repo,

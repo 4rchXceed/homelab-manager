@@ -2,8 +2,9 @@ use std::sync::Arc;
 
 use crate::{
     errors::{DaemonFatalError, DaemonStartupError},
-    init::{db_init, pre_init, registries_init, repos_init, server_init, usecases_init},
-    utils::run_params::get_config_path,
+    init::{
+        commands_init, db_init, pre_init, registries_init, repos_init, server_init, usecases_init,
+    },
 };
 use application::{
     agent::repositories::agents_repository::AgentsRepository,
@@ -27,15 +28,10 @@ use application::{
 };
 use cli::{errors::CliError, runner::CliRunner};
 use config::config::Config;
-use infrastructure::{
-    commands::{
-        commands::{reload::ReloadConfigCommand, test::TestCliCommand},
-        inmemory::commands_manager::InMemoryCommandsManager,
-    },
-    database::turso::connection::TursoDbConnection,
-};
+use infrastructure::database::turso::connection::TursoDbConnection;
 use log::{error, info};
 
+#[allow(dead_code)]
 pub struct Daemon {
     config: Config,
     db: Arc<TursoDbConnection>,
@@ -53,13 +49,15 @@ pub struct Daemon {
     rclone_file_server: Arc<dyn FileServerProvider>,
     network_manager: Arc<dyn NetworkManager>,
     cli_thread: Option<tokio::task::JoinHandle<()>>,
+    commands_manager: Arc<dyn CommandsManager>,
 }
 
 impl Daemon {
     pub async fn new() -> Result<Self, DaemonStartupError> {
         let (config, user_context) = pre_init()?;
 
-        let (db, agents_db, services_db, user_vars_db, ip_updates_db) = db_init(&config).await?;
+        let (db, agents_db, services_db, user_vars_db, ip_updates_db, config_db) =
+            db_init(&config).await?;
 
         let (reloadables, agent_repo, services_repo, generator_config_repo) = repos_init(
             &config,
@@ -86,11 +84,14 @@ impl Daemon {
             &services_repo,
             &var_provider_registry,
             &generator_bases_registry,
+            &config_db,
         );
 
         let (rclone_file_server, network_manager) = server_init(&config, &agent_repo).await?;
 
         let cli_thread = None;
+
+        let commands_manager = commands_init(&reloader, &assign_usecase).await;
 
         Ok(Self {
             config,
@@ -109,26 +110,14 @@ impl Daemon {
             rclone_file_server,
             network_manager,
             cli_thread,
+            commands_manager,
         })
     }
 
     pub async fn run_cli(
         config: Config,
-        config_reloader: Arc<ConfigReloader>,
+        commands_manager: Arc<dyn CommandsManager>,
     ) -> Result<(), CliError> {
-        // --- Commands
-        let commands_manager = Arc::new(InMemoryCommandsManager::new(
-            get_config_path,
-            config_reloader,
-        ));
-
-        commands_manager
-            .register_command(Arc::new(TestCliCommand::new()))
-            .await;
-        commands_manager
-            .register_command(Arc::new(ReloadConfigCommand::new()))
-            .await;
-
         let mut cli_runner = CliRunner::new(config.config_general.clone(), commands_manager)?;
 
         cli_runner.run().await;
@@ -138,10 +127,10 @@ impl Daemon {
 
     pub async fn run(&mut self) -> Result<(), DaemonFatalError> {
         let config_clone = self.config.clone();
-        let config_reloader_clone = self.reloader.clone();
+        let commands_manager_clone = self.commands_manager.clone();
 
         self.cli_thread = Some(tokio::spawn(async move {
-            if let Err(e) = Self::run_cli(config_clone, config_reloader_clone).await {
+            if let Err(e) = Self::run_cli(config_clone, commands_manager_clone).await {
                 error!("CLI runner encountered a fatal error: {} !!!", e);
             }
         }));

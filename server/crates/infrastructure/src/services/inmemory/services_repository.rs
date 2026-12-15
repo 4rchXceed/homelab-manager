@@ -1,6 +1,7 @@
 use application::database::repositories::user_vars_db::UserVarsDb;
 use application::interactions::repositories::user_context::UserContext;
 use application::services::repositories::services_repository::ServicesRepository;
+use application::services::usecases::stop::StopService;
 use application::{
     database::repositories::ip_updates_db::IpUpdatesDb,
     generic::repositories::reloadable::Reloadable,
@@ -14,7 +15,7 @@ use application::database::repositories::services_db::ServicesDb;
 use application::generators::usecases::errors::GenerateConfigError;
 use async_trait::async_trait;
 use domain::services::service::Service;
-use log::{error, trace};
+use log::trace;
 use thiserror::Error;
 use tokio::sync::{Mutex, RwLock};
 use turso::core::alloc::Vec;
@@ -38,6 +39,7 @@ pub struct InMemoryServicesRepository {
     services_db: Arc<dyn ServicesDb>,
     user_vars_db: Arc<dyn UserVarsDb>,
     ip_updates_db: Arc<dyn IpUpdatesDb>,
+    stop_service: StopService,
 }
 
 impl InMemoryServicesRepository {
@@ -45,12 +47,14 @@ impl InMemoryServicesRepository {
         services_db: Arc<dyn ServicesDb>,
         user_vars_db: Arc<dyn UserVarsDb>,
         ip_updates_db: Arc<dyn IpUpdatesDb>,
+        stop_service: StopService,
     ) -> Self {
         return Self {
             services: Arc::new(RwLock::new(HashMap::new())),
             services_db: services_db,
             user_vars_db: user_vars_db,
             ip_updates_db: ip_updates_db,
+            stop_service: stop_service,
         };
     }
 
@@ -183,6 +187,19 @@ impl ServicesRepository for InMemoryServicesRepository {
 
         return Ok(service_found);
     }
+
+    async fn disable_service(&self, service_id: String) -> Result<(), String> {
+        trace!("Disabling service: {} in memory and db", service_id);
+
+        self.services_db
+            .disable_service(service_id.clone())
+            .await
+            .map_err(|e| format!("Failed to disable service in db: {}", e))?;
+
+        self.services.write().await.remove(&service_id);
+
+        return Ok(());
+    }
 }
 
 #[async_trait]
@@ -190,7 +207,7 @@ impl Reloadable for InMemoryServicesRepository {
     async fn reload(
         &self,
         config: &Config,
-        _user_context: Arc<dyn UserContext>,
+        user_context: Arc<dyn UserContext>,
     ) -> Result<(), String> {
         let services_config = config.services_config.clone();
 
@@ -203,9 +220,8 @@ impl Reloadable for InMemoryServicesRepository {
 
             if let Some(service_mutex) = self.services.write().await.get_mut(&service_id) {
                 let mut service_locked = service_mutex.lock().await;
-                *service_locked = service;
 
-                error!("TODO: Calculate with last known service cfg if reload is needed!!!");
+                *service_locked = service;
             } else {
                 self.services
                     .write()
@@ -213,18 +229,66 @@ impl Reloadable for InMemoryServicesRepository {
                     .insert(service_id.clone(), Arc::new(Mutex::new(service)));
             }
         }
+        // Useless: it'll be done by the cleanup
+        //         let keys = {
+        //             let services = self.services.read().await;
+        //             services.keys().cloned().collect::<Vec<String>>()
+        //         };
 
-        for service_id in self.services.read().await.keys() {
-            if !config.services_config.contains_key(service_id) {
-                self.services.write().await.remove(service_id);
-
-                error!("TODO: Implement service stop!!");
-            }
-        }
+        //         for service_id in keys {
+        //             if !config.services_config.contains_key(&service_id) {
+        //                 let agent_id = self
+        //                     .get_assigned_agent(service_id.clone())
+        //                     .await
+        //                     .map_err(|e| {
+        //                         format!("Failed to get assigned agent for service {service_id}: {e}")
+        //                     })?;
+        //
+        //                 if let Some(agent_id) = agent_id {
+        //                     user_context
+        //                         .println(&format!(
+        //                             "Stopping service {service_id} on agent {agent_id} because it has been deleted..."
+        //                         ))
+        //                         .await;
+        //
+        //                     let service = self
+        //                         .get_service(service_id.clone())
+        //                         .await
+        //                         .map_err(|e| format!("Failed to get service: {e}"))?
+        //                         .ok_or(format!("Service {service_id} not found??"))?;
+        //
+        //                     let (stop_commands, timeout) = {
+        //                         let service = service.lock().await;
+        //
+        //                         (service.stop_commands.clone(), service.stop_timeout)
+        //                     };
+        //
+        //                     let result = self
+        //                         .stop_service
+        //                         .stop_service(agent_id.clone(), service_id.clone(), stop_commands, timeout)
+        //                         .await
+        //                         .map_err(|e| {
+        //                             format!("Failed to stop service {service_id} on agent {agent_id}: {e}")
+        //                         });
+        //
+        //                     if let Err(e) = result {
+        //                         user_context
+        //                             .error_print(&format!(
+        //                                 "Failed to stop service {service_id} on agent {agent_id}: {e} !!!"
+        //                             ))
+        //                             .await;
+        //                     }
+        //
+        //                     // DO NOT remove them here, as they will be cleaned up after
+        //                 }
+        //             }
+        //         }
 
         self.reload_vars_deps()
             .await
             .map_err(|e| format!("Failed to reload vars deps: {}", e))?;
+
+        user_context.println("Reloaded services configs").await;
 
         return Ok(());
     }

@@ -69,7 +69,8 @@ impl TursoServicesDb {
         let backups = self
             .backups_db
             .ensure_backups_for_service(service.id.clone(), service.backup_configs.clone())
-            .await?;
+            .await
+            .map_err(|e| format!("Failed to ensure backups: {e}"))?;
 
         let service = Service::from_config_and_db(service, None, None, backups);
 
@@ -105,10 +106,14 @@ impl ServicesDb for TursoServicesDb {
 
         let service = if let Some(row) = rows.next().await.map_err(|e| e.to_string())? {
             trace!("Service already exists in database");
-            self.process_service_row(row, service).await?
+            self.process_service_row(row, service)
+                .await
+                .map_err(|e| format!("Failed to process service results from db: {e}"))?
         } else {
             trace!("Service does not exist in database, inserting");
-            self.insert_service(conn, service).await?
+            self.insert_service(conn, service)
+                .await
+                .map_err(|e| format!("Failed to insert service into db: {e}"))?
         };
 
         return Ok(service);
@@ -150,5 +155,18 @@ impl ServicesDb for TursoServicesDb {
             .map_err(|e| e.to_string())?;
 
         return Ok(());
+    }
+
+    async fn disable_service(&self, service_id: String) -> Result<(), String> {
+        let conn = self
+            .connection
+            .create_connection()
+            .map_err(|e| e.to_string())?;
+
+        conn.execute(sql!(disable_service), (service_id,))
+            .await
+            .map_err(|e| e.to_string())?;
+
+        Ok(())
     }
 }

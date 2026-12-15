@@ -1,12 +1,13 @@
+use serde::{Deserialize, Serialize};
 use yaml_rust2::Yaml;
 
 use crate::{errors::ConfigError, service::config_file::generator::config::GeneratorConfig};
 use utils::config::parse_time;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ConfigFileConfig {
     pub path: String,
-    pub when_config_updated: Vec<String>,
+    pub reload_cmd: Vec<String>,
     pub reload_timeout: usize,
     pub generators_config: Vec<GeneratorConfig>,
 }
@@ -16,13 +17,14 @@ impl ConfigFileConfig {
         let path = yaml["path"]
             .as_str()
             .ok_or(ConfigError::ConfigFileConfigPathMissing)?;
-        let when_config_updated = yaml["when_config_updated"]
+
+        let reload_cmd = yaml["reload_cmd"]
             .as_vec()
             .unwrap_or(&Vec::new())
             .iter()
             .map(|v| {
                 v.as_str()
-                    .ok_or(ConfigError::ConfigFileWhenConfigUpdatedCommandNotString(
+                    .ok_or(ConfigError::ConfigFileReloadCmdCommandNotString(
                         path.to_string(),
                     ))
                     .map(|s| s.to_string())
@@ -50,7 +52,7 @@ impl ConfigFileConfig {
 
         return Ok(Self {
             path: String::from(path),
-            when_config_updated: when_config_updated,
+            reload_cmd: reload_cmd,
             reload_timeout: reload_timeout,
             generators_config: generator_configs,
         });

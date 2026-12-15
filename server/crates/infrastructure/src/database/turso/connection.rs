@@ -11,12 +11,14 @@ impl TursoDbConnection {
     pub async fn new(path: String) -> Result<Self, TursoDbError> {
         #[cfg(not(windows))] // Microslop doesn't support multiprocess_wal :(
         let db = Builder::new_local(path.as_str())
+            .experimental_custom_types(true)
             .experimental_multiprocess_wal(true)
             .build()
             .await
             .map_err(|e| TursoDbError::ConnectionError(e))?;
         #[cfg(windows)]
         let db = Builder::new_local(path.as_str())
+            .experimental_custom_types(true)
             .build()
             .await
             .map_err(|e| TursoDbError::ConnectionError(e))?;
@@ -28,6 +30,10 @@ impl TursoDbConnection {
 
     pub async fn ensure_database(db: &Database) -> Result<(), TursoDbError> {
         let conn = db.connect().map_err(|e| TursoDbError::ConnectionError(e))?;
+
+        conn.execute("PRAGMA foreign_keys = ON", ())
+            .await
+            .map_err(|e| TursoDbError::ExecuteError(e))?;
 
         let mut table_number = conn
             .query(

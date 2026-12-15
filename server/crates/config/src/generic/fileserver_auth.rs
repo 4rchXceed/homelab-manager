@@ -1,8 +1,9 @@
+use serde::{Deserialize, Serialize};
 use yaml_rust2::Yaml;
 
 use crate::errors::ConfigError;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct FileServerAuthConfig {
     pub username: String,
     pub password: String,

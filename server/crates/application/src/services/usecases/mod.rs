@@ -1,3 +1,5 @@
 pub mod assign_service;
 pub mod errors;
 pub mod regenerate;
+pub mod reload;
+pub mod stop;

@@ -13,4 +13,6 @@ pub trait ServicesRepository: Send + Sync {
     async fn get_assigned_agent(&self, service_id: String) -> Result<Option<String>, String>;
 
     async fn get_service(&self, service_id: String) -> Result<Option<Arc<Mutex<Service>>>, String>;
+
+    async fn disable_service(&self, service_id: String) -> Result<(), String>;
 }

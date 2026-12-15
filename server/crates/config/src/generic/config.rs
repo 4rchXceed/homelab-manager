@@ -1,3 +1,4 @@
+use serde::{Deserialize, Serialize};
 use yaml_rust2::Yaml;
 
 use crate::{
@@ -11,7 +12,16 @@ use consts::{
 };
 use utils::config::parse_time;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub enum LogLevel {
+    Debug,
+    Error,
+    Trace,
+    Warn,
+    Info,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct GeneralConfig {
     pub services_folder: String,
     pub database_file: String,
@@ -23,7 +33,7 @@ pub struct GeneralConfig {
     pub file_server_auth: FileServerAuthConfig,
     pub file_server_start_timeout: usize,
     pub backup_check_interval: usize,
-    pub log_level: log::Level,
+    pub log_level: LogLevel,
 }
 
 impl GeneralConfig {
@@ -82,11 +92,11 @@ impl GeneralConfig {
         let log_level = yaml["log_level"].as_str().unwrap_or(DEFAULT_LOG_LEVEL);
 
         let log_level = match log_level.to_lowercase().as_str() {
-            "debug" => log::Level::Debug,
-            "error" => log::Level::Error,
-            "trace" => log::Level::Trace,
-            "warn" => log::Level::Warn,
-            "info" => log::Level::Info,
+            "debug" => LogLevel::Debug,
+            "error" => LogLevel::Error,
+            "trace" => LogLevel::Trace,
+            "warn" => LogLevel::Warn,
+            "info" => LogLevel::Info,
             _ => {
                 return Err(ConfigError::InvalidLogLevel(log_level.to_string()));
             }

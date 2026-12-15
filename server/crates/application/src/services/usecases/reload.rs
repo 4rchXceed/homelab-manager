@@ -6,6 +6,7 @@ use log::trace;
 
 use crate::net::repositories::agent_connection::AgentConnection;
 
+#[derive(Clone)]
 pub struct ReloadService {}
 
 impl ReloadService {

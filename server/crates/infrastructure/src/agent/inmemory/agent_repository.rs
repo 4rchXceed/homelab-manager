@@ -9,7 +9,7 @@ use application::{
 use async_trait::async_trait;
 use config::{agent::config::AgentConfig, config::Config};
 use domain::{agent::agent::Agent, backup::storage::Storage};
-use log::trace;
+use log::warn;
 use tokio::sync::RwLock;
 use turso::core::alloc::HashSet;
 
@@ -101,7 +101,7 @@ impl AgentsRepository for InMemoryAgentsRepository {
     }
 
     async fn remove_agent_net(&self, id: String) {
-        trace!(
+        warn!(
             "Removing agent net for agent id: {}. Probably because of a keepalive failure!",
             id
         );
@@ -111,6 +111,24 @@ impl AgentsRepository for InMemoryAgentsRepository {
         if let Some(agent) = agents.iter_mut().find(|agent| agent.config.id == id) {
             agent.net_agent = None;
         }
+    }
+
+    async fn disable_agent(&self, id_str: String) -> Result<(), String> {
+        warn!(
+            "Removing agent from in-memory repository for agent id: {}. Probably because of a service config reload! You NEED to restart the server soon.",
+            id_str
+        );
+
+        let mut agents = self.agents.write().await;
+
+        if let Some(agent) = agents.iter_mut().find(|agent| agent.config.id == id_str) {
+            agent.agent = None;
+            agent.net_agent = None;
+        }
+
+        self.agents_db.disable_agent(id_str).await?;
+
+        return Ok(());
     }
 }
 

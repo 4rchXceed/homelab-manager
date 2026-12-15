@@ -50,7 +50,7 @@ services:
         no_backup_on_creation: false
     config_files:
       - path: .env
-        when_config_updated:
+        reload_cmd:
           - docker compose restart
         reload_timeout: 5s
         generators:

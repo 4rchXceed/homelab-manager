@@ -5,15 +5,16 @@ use log::trace;
 
 use crate::{
     agent::repositories::agents_repository::AgentsRepository,
-    generators::usecases::{generate::GenerateConfig, reload::ReloadService},
+    generators::usecases::generate::GenerateConfig,
     interactions::repositories::user_context::UserContext,
     net::repositories::agent_connection::AgentConnection,
     services::{
         repositories::services_repository::ServicesRepository,
-        usecases::errors::RegenerateServicesRepositoryError,
+        usecases::{errors::RegenerateServicesRepositoryError, reload::ReloadService},
     },
 };
 
+#[derive(Clone)]
 pub struct RegenerateService {
     services_repo: Arc<dyn ServicesRepository>,
     agents: Arc<dyn AgentsRepository>,

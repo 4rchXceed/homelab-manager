@@ -11,4 +11,6 @@ pub trait ServicesDb: Send + Sync {
         service_id: String,
         agent_host_id: String,
     ) -> Result<(), String>;
+
+    async fn disable_service(&self, service_id: String) -> Result<(), String>;
 }

@@ -9,7 +9,8 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
 
     if args.len() != 2 {
-        eprintln!("Usage: {} <socket_path>", args[0]);
+        eprintln!("Usage: {} <socket_path|pipe_path>", args[0]);
+        eprint!("On Windows, use a named pipe path like \\\\.\\pipe\\homelab-manager.sock\n");
         std::process::exit(1);
     }
 

@@ -10,3 +10,5 @@ thiserror = "2.0.20"
 consts = { path = "../consts" }
 utils = { path = "../utils" }
 log = "0.4.34"
+serde = "1.0.229"
+serde_json = "1.0.151"

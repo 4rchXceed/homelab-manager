@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use serde::{Deserialize, Serialize};
 use utils::config::parse_time;
 use yaml_rust2::Yaml;
 
@@ -7,12 +8,14 @@ use crate::errors::ConfigError;
 
 pub type Arguments = HashMap<String, Yaml>;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct GeneratorBaseConfig {
     pub id: String,
     pub generator_base_name: String,
     pub require_sample_file: bool,
+    #[serde(skip_deserializing, skip_serializing)]
     pub arguments: HashMap<String, Yaml>,
+    pub arguments_txt: String,
     pub timeout: usize,
 }
 
@@ -40,6 +43,7 @@ impl GeneratorBaseConfig {
             arguments: arguments,
             require_sample_file: require_sample_file,
             timeout: timeout,
+            arguments_txt: format!("{:?}", yaml),
         });
     }
 }

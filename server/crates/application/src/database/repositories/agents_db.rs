@@ -8,4 +8,6 @@ pub trait AgentsDb: Send + Sync {
     ) -> Result<Option<String>, String>;
 
     async fn ensure_agent(&self, agent_id: String) -> Result<String, String>;
+
+    async fn disable_agent(&self, agent_id: String) -> Result<(), String>;
 }

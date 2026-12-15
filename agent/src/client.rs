@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use log::info;
 use tokio::{
-    io::AsyncReadExt,
+    io::{AsyncReadExt, AsyncWriteExt},
     net::TcpStream,
     sync::{RwLock, RwLockWriteGuard},
 };
@@ -87,6 +87,15 @@ impl Client {
         )
         .await
         .map_err(|e| ClientRuntimeError::FileSyncError(e))?;
+
+        {
+            let mut socket_w = socket.write().await;
+
+            socket_w
+                .write_all(b"READY")
+                .await
+                .map_err(|e| ClientRuntimeError::net_run(NetRunError::SocketError(e)))?;
+        }
 
         let (context, receiver) = AgentContext::new(self.db.clone(), self.config.clone());
 

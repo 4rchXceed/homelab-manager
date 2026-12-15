@@ -1,20 +1,45 @@
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
 use config::config::Config;
 
 use crate::{
+    agent::repositories::agents_repository::AgentsRepository,
+    database::repositories::config_db::ConfigDb,
     generic::repositories::reloadable::Reloadable,
     interactions::repositories::user_context::UserContext,
+    services::{
+        repositories::services_repository::ServicesRepository,
+        usecases::{regenerate::RegenerateService, stop::StopService},
+    },
 };
 
 #[derive(Clone)]
 pub struct ConfigReloader {
     reloadables: Vec<Arc<dyn Reloadable>>,
+    config_db: Arc<dyn ConfigDb>,
+    regenerate_service: RegenerateService,
+    agents_repo: Arc<dyn AgentsRepository>,
+    services_repo: Arc<dyn ServicesRepository>,
+    stop_service: StopService,
 }
 
 impl ConfigReloader {
-    pub fn new(reloadables: Vec<Arc<dyn Reloadable>>) -> Self {
-        Self { reloadables }
+    pub fn new(
+        reloadables: Vec<Arc<dyn Reloadable>>,
+        config_db: Arc<dyn ConfigDb>,
+        regenerate_service: RegenerateService,
+        agents_repo: Arc<dyn AgentsRepository>,
+        services_repo: Arc<dyn ServicesRepository>,
+        stop_service: StopService,
+    ) -> Self {
+        Self {
+            reloadables,
+            config_db,
+            regenerate_service,
+            agents_repo,
+            services_repo,
+            stop_service,
+        }
     }
 
     pub async fn reload(
@@ -22,9 +47,154 @@ impl ConfigReloader {
         new_config: Config,
         user_context: Arc<dyn UserContext>,
     ) -> Result<(), String> {
+        // Reload the changes in the runtime
         for reloadable in self.reloadables.iter() {
             reloadable.reload(&new_config, user_context.clone()).await?;
         }
+
+        // ... and then apply the changes
+        let changes = self.config_db.compare_configs(&new_config).await?;
+
+        if changes.general_config_changed {
+            user_context.println("Warning: You reloaded the 'general' section of the config file, but hot-reloading the general section IS NOT SUPPORTED! Please restart the server to reload it...").await;
+        }
+
+        let mut services_to_reload = Vec::new();
+
+        services_to_reload.extend(changes.dirty_services);
+
+        let generators_per_service: HashMap<String, Vec<String>> = new_config
+            .services_config
+            .iter()
+            .map(|(id, s)| {
+                (
+                    id.clone(),
+                    s.config_files
+                        .iter()
+                        .flat_map(|cf| -> Vec<String> {
+                            cf.generators_config
+                                .iter()
+                                .map(|gc| gc.generator_id.clone())
+                                .collect()
+                        })
+                        .collect(),
+                )
+            })
+            .collect();
+
+        for (service_id, generators) in generators_per_service.iter() {
+            let dirty = generators
+                .iter()
+                .any(|g| changes.dirty_generators.contains(g));
+
+            if dirty {
+                services_to_reload.push(service_id.clone());
+            }
+        }
+
+        for dirty_service in services_to_reload.iter() {
+            user_context
+                .println(&format!(
+                    "Reloading service '{}' due to config changes...",
+                    dirty_service
+                ))
+                .await;
+
+            let service = self
+                .services_repo
+                .get_service(dirty_service.clone())
+                .await
+                .map_err(|e| format!("Failed to get service: {e}"))?
+                .ok_or(format!("Service {dirty_service} not found??"))?;
+
+            let has_agent = {
+                let service = service.lock().await;
+
+                service.agent_host_id.is_some()
+            };
+
+            if has_agent {
+                // Do NOT fail the whole reload if one service fails to regenerate (so a single agent doesn't block the whole reload)
+                let result = self
+                    .regenerate_service
+                    .regenerate(dirty_service.clone(), user_context.clone())
+                    .await;
+
+                if let Err(e) = result {
+                    user_context
+                        .error_print(&format!(
+                            "Failed to reload service {dirty_service}: {e} !!!"
+                        ))
+                        .await;
+                }
+            } else {
+                user_context.println(&format!("No need to reload service {dirty_service} because it has no agent assigned.")).await;
+            }
+        }
+
+        for agent_id in changes.removed_agents.iter() {
+            user_context.println("!!!! Warning: The server cannot hot-reload removing agents, but for Database reason, the agent will still be removed from the database.").await;
+            user_context.println("!!!! Warning: But the program doesn't have a good enough system to disconnect agents, so consider the server in an UNSTABLE state and restart the daemon.").await;
+
+            self.agents_repo
+                .disable_agent(agent_id.clone())
+                .await
+                .map_err(|e| format!("Failed to disable agent {agent_id}: {e}"))?;
+        }
+
+        for service_id in changes.removed_services.iter() {
+            user_context
+                .println(&format!("Disabling service: {service_id}"))
+                .await;
+
+            let service = self
+                .services_repo
+                .get_service(service_id.clone())
+                .await
+                .map_err(|e| format!("Failed to get service: {e}"))?
+                .ok_or(format!("Service {service_id} not found??"))?;
+
+            let (agent_id, stop_commands, stop_timeout) = {
+                let service = service.lock().await;
+
+                (
+                    service.agent_host_id.clone(),
+                    service.stop_commands.clone(),
+                    service.stop_timeout,
+                )
+            };
+
+            if let Some(agent_id) = agent_id {
+                user_context
+                    .println(&format!("Stopping service {service_id} on agent {agent_id} because it has been deleted..."))
+                    .await;
+
+                let result = self
+                    .stop_service
+                    .stop_service(
+                        agent_id.clone(),
+                        service_id.clone(),
+                        stop_commands,
+                        stop_timeout,
+                    )
+                    .await;
+
+                if let Err(e) = result {
+                    user_context
+                        .error_print(&format!(
+                            "Failed to stop service {service_id} on agent {agent_id}: {e} !!!"
+                        ))
+                        .await;
+                }
+            }
+
+            self.services_repo
+                .disable_service(service_id.clone())
+                .await
+                .map_err(|e| format!("Failed to disable service {service_id}: {e}"))?;
+        }
+
+        self.config_db.update_config(&new_config).await?;
 
         Ok(())
     }

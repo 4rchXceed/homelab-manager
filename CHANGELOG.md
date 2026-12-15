@@ -379,3 +379,11 @@ Added "Daemon" frontend + config reload system
 - Added everything that goes with the Daemon
 - Improved codebase + code quality
 - Added command: config:reload (hot-reloads the config)
+
+## LAST: 89f06fc124c1d615911a7bc66f555b16137dc7a8
+Finished most of the config reload system + service:assign command
+- Added the config difference system (to detect changes in the config)
+- Added the config_db to store the old config (to compare with the new one)
+- Added a new command: service:assign
+- Added stricter mode for the Turso database: foreign keys are now enforced, and also strict typing
+- Added a disable mode for agents / services when they are removed from the config

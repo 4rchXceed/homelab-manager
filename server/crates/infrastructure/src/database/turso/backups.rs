@@ -51,6 +51,21 @@ impl BackupsDb for TursoBackupsDb {
             // Backup deleted, but we ignore this so if it's re-added it won't be lost.
         }
 
+        let mut service_id_rows = conn
+            .query(sql!(get_service_id), (service_id.clone(),))
+            .await
+            .map_err(|e| format!("Could not get the service's id: {e}"))?;
+
+        let service_id_row = service_id_rows
+            .next()
+            .await
+            .map_err(|e| format!("Could not get the service's id: {e}"))?
+            .ok_or("Service not found")?;
+
+        let service_id_db = service_id_row
+            .get::<u64>(0)
+            .map_err(|e| format!("Could not get the service's id: {e}"))?;
+
         // Add backups that are in the config but not in the database yet
         for backup_config in backup_configs {
             trace!(
@@ -60,10 +75,10 @@ impl BackupsDb for TursoBackupsDb {
 
             conn.execute(
                 sql!(insert_backup),
-                (backup_config.id.clone(), service_id.clone()),
+                (backup_config.id.clone(), service_id_db),
             )
             .await
-            .map_err(|e| e.to_string())?;
+            .map_err(|e| format!("Failed to insert backup: {e}"))?;
 
             let backup = Backup::from_config_and_db(backup_config, None);
 

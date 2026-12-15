@@ -17,6 +17,7 @@ use crate::{
     },
 };
 
+#[derive(Clone)]
 pub struct GenerateConfig {
     pub generator_registry: Arc<dyn GeneratorBaseRegistry>,
     pub var_provider_registry: Arc<dyn VarProviderRegistry>,

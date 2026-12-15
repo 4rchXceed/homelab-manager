@@ -1,10 +1,11 @@
+use utils::config::parse_time;
 use yaml_rust2::Yaml;
 
 use crate::{
     errors::ConfigError,
     service::{backup::config::BackupConfig, config_file::config::ConfigFileConfig},
 };
-use consts::DEFAULT_SERVICE_DESCRIPTION;
+use consts::{DEFAULT_SERVICE_DESCRIPTION, DEFAULT_STOP_TIMEOUT};
 
 #[derive(Debug, Clone)]
 pub struct ServiceConfig {
@@ -13,6 +14,8 @@ pub struct ServiceConfig {
     pub data_dirs: Vec<String>,
     pub backup_configs: Vec<BackupConfig>,
     pub config_files: Vec<ConfigFileConfig>,
+    pub stop_cmd: Vec<String>,
+    pub stop_timeout: usize,
 }
 
 impl ServiceConfig {
@@ -30,6 +33,26 @@ impl ServiceConfig {
                     .map(|s| s.to_string())
             })
             .collect::<Result<Vec<String>, ConfigError>>()?;
+
+        let stop_cmd = yaml["stop_cmd"]
+            .as_vec()
+            .unwrap_or(&Vec::new())
+            .iter()
+            .map(|v| {
+                v.as_str()
+                    .ok_or(ConfigError::ServiceConfigStopCmdCommandNotString(
+                        key.to_string(),
+                    ))
+                    .map(|s| s.to_string())
+            })
+            .collect::<Result<Vec<String>, ConfigError>>()?;
+
+        let stop_timeout = parse_time(
+            yaml["stop_timeout"]
+                .as_str()
+                .unwrap_or(DEFAULT_STOP_TIMEOUT),
+        )
+        .map_err(|e| ConfigError::ServiceConfigStopTimeoutInvalid(key.clone(), e))?;
 
         let mut backup_configs = Vec::new();
 
@@ -65,6 +88,8 @@ impl ServiceConfig {
             data_dirs: data_dirs,
             backup_configs: backup_configs,
             config_files: config_files,
+            stop_cmd: stop_cmd,
+            stop_timeout: stop_timeout,
         });
     }
 }

@@ -74,6 +74,7 @@ async fn test_reload() {
             require_sample_file: false,
             timeout: 30,
             arguments: Default::default(),
+            arguments_txt: String::new(),
         },
     );
 

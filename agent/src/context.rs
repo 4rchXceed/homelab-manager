@@ -12,6 +12,7 @@ use crate::{config::Config, db::database::Database};
 
 #[derive(Clone)]
 pub struct AgentContext {
+    #[allow(dead_code)]
     pub db: Arc<RwLock<Database>>,
     pub config: Arc<RwLock<Config>>,
     pub last_keepalive: Arc<RwLock<Option<Instant>>>,

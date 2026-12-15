@@ -1,0 +1,2 @@
+UPDATE config
+SET value = ?;

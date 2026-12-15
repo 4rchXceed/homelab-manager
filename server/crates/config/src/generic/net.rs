@@ -1,11 +1,12 @@
 use std::net::IpAddr;
 
+use serde::{Deserialize, Serialize};
 use yaml_rust2::Yaml;
 
 use crate::errors::ConfigError;
 use consts::{DEFAULT_BACKUP_TRANSFER_PORT, DEFAULT_SERVER_PORT, MAX_PORT_NBR};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct NetConfig {
     pub server_port: usize,
     pub file_server_port: usize,

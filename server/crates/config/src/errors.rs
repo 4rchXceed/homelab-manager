@@ -100,11 +100,19 @@ pub enum ConfigError {
     )]
     ConfigFileConfigPathMissing,
     #[error(
-        "The service \"config_files\" property is missing the \"when_config_updated\" property or isn't a string (/services/{0}/config_files/N/when_config_updated)"
+        "The service \"config_files\" property is missing the \"reload_cmd\" property or isn't a string (/services/{0}/config_files/N/reload_cmd)"
     )]
-    ConfigFileWhenConfigUpdatedCommandNotString(String),
+    ConfigFileReloadCmdCommandNotString(String),
     #[error(
-        "The service \"config_files\"'s \"reload_timeout\" property is in an invalid format (ex. 5): {1} (/services/{0}/config_files/N/reload_timeout)"
+        "The service {0} has an invalid property: \"reload_cmd\" isn't a string (/services/{0}/reload_cmd)"
+    )]
+    ServiceConfigStopCmdCommandNotString(String),
+    #[error(
+        "The service {0} has an invalid property: \"stop_timeout\" isn't a valid time value (ex. 5s): {1} (/services/{0}/reload_timeout)"
+    )]
+    ServiceConfigStopTimeoutInvalid(String, TimeParseError),
+    #[error(
+        "The service \"config_files\"'s \"reload_timeout\" property is in an invalid format (ex. 5s): {1} (/services/{0}/config_files/N/reload_timeout)"
     )]
     ConfigFileReloadTimeoutParseError(String, String),
     #[error(

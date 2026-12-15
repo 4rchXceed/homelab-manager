@@ -2,9 +2,10 @@ use std::{sync::Arc, time::Duration};
 
 use application::{
     agent::repositories::agents_repository::AgentsRepository,
+    commands::repositories::commands_manager::CommandsManager,
     database::repositories::{
-        agents_db::AgentsDb, ip_updates_db::IpUpdatesDb, services_db::ServicesDb,
-        user_vars_db::UserVarsDb,
+        agents_db::AgentsDb, config_db::ConfigDb, ip_updates_db::IpUpdatesDb,
+        services_db::ServicesDb, user_vars_db::UserVarsDb,
     },
     file_server::{
         repositories::file_server::FileServerProvider, usecases::starter::FileServerStarter,
@@ -14,23 +15,33 @@ use application::{
             generator_bases_registry::GeneratorBaseRegistry,
             generator_config_registry::GeneratorConfigRepository,
         },
-        usecases::{generate::GenerateConfig, reload::ReloadService},
+        usecases::generate::GenerateConfig,
     },
     generic::{repositories::reloadable::Reloadable, usecases::reloader::ConfigReloader},
     net::repositories::net_manager::NetworkManager,
     services::{
         repositories::services_repository::ServicesRepository,
-        usecases::{assign_service::AssignService, regenerate::RegenerateService},
+        usecases::{
+            assign_service::AssignService, regenerate::RegenerateService, reload::ReloadService,
+            stop::StopService,
+        },
     },
     var_provider::repositories::var_provider_registry::VarProviderRegistry,
 };
 use clap::Parser;
-use config::{config::Config, loader::ConfigLoader};
+use config::{config::Config, generic::config::LogLevel, loader::ConfigLoader};
 use infrastructure::{
     agent::inmemory::agent_repository::InMemoryAgentsRepository,
+    commands::{
+        commands::{
+            reload::ReloadConfigCommand, service_assign::ServiceAssignCommand, test::TestCliCommand,
+        },
+        inmemory::commands_manager::InMemoryCommandsManager,
+    },
     database::turso::{
-        agents::TursoAgentsDb, backups::TursoBackupsDb, connection::TursoDbConnection,
-        ip_updates::TursoIpUpdatesDb, services::TursoServicesDb, user_vars::TursoUserVarsDb,
+        agents::TursoAgentsDb, backups::TursoBackupsDb, config_db::TursoConfigDb,
+        connection::TursoDbConnection, ip_updates::TursoIpUpdatesDb, services::TursoServicesDb,
+        user_vars::TursoUserVarsDb,
     },
     file_server::rclone::file_server::RCloneFileServer,
     generators::{
@@ -72,8 +83,14 @@ pub fn pre_init() -> Result<(Config, Arc<StartupUserContext>), DaemonStartupErro
         .map_err(|e| DaemonStartupError::FailedToLoadConfig(e))?
         .0;
 
-    init_logger(config.config_general.log_level)
-        .map_err(|e| DaemonStartupError::FailedToInitLogger(e.to_string()))?;
+    init_logger(match config.config_general.log_level {
+        LogLevel::Debug => log::Level::Debug,
+        LogLevel::Info => log::Level::Info,
+        LogLevel::Warn => log::Level::Warn,
+        LogLevel::Error => log::Level::Error,
+        LogLevel::Trace => log::Level::Trace,
+    })
+    .map_err(|e| DaemonStartupError::FailedToInitLogger(e.to_string()))?;
 
     let user_context = Arc::new(StartupUserContext::new());
 
@@ -89,6 +106,7 @@ pub async fn db_init(
         Arc<dyn ServicesDb>,
         Arc<dyn UserVarsDb>,
         Arc<dyn IpUpdatesDb>,
+        Arc<dyn ConfigDb>,
     ),
     DaemonStartupError,
 > {
@@ -103,8 +121,16 @@ pub async fn db_init(
     let services_db = Arc::new(TursoServicesDb::new(db.clone(), backups_db));
     let user_vars_db = Arc::new(TursoUserVarsDb::new(db.clone()));
     let ip_updates_db = Arc::new(TursoIpUpdatesDb::new(db.clone()));
+    let config_db = Arc::new(TursoConfigDb::new(db.clone()));
 
-    Ok((db, agents_db, services_db, user_vars_db, ip_updates_db))
+    Ok((
+        db,
+        agents_db,
+        services_db,
+        user_vars_db,
+        ip_updates_db,
+        config_db,
+    ))
 }
 
 pub async fn repos_init(
@@ -140,6 +166,7 @@ pub async fn repos_init(
         services_db.clone(),
         user_vars_db.clone(),
         ip_updates_db.clone(),
+        StopService::new(agent_repo.clone()),
     ));
     reloadables.push(services_repo.clone());
 
@@ -213,10 +240,9 @@ pub fn usecases_init(
     services_repo: &Arc<dyn ServicesRepository>,
     var_provider_registry: &Arc<dyn VarProviderRegistry>,
     generator_bases_registry: &Arc<dyn GeneratorBaseRegistry>,
+    config_db: &Arc<dyn ConfigDb>,
 ) -> (Arc<ConfigReloader>, Arc<AssignService>) {
     // Usecases
-
-    let reloader = Arc::new(ConfigReloader::new(reloadables));
 
     let reload = ReloadService::new();
 
@@ -232,11 +258,22 @@ pub fn usecases_init(
         reload,
     );
 
-    // The "assign" usecase
+    let stop_service = StopService::new(agent_repo.clone());
+
     let assign_usecase = Arc::new(AssignService::new(
         services_repo.clone(),
         services_db.clone(),
+        regenerate_service_usecase.clone(),
+        stop_service.clone(),
+    ));
+
+    let reloader = Arc::new(ConfigReloader::new(
+        reloadables,
+        config_db.clone(),
         regenerate_service_usecase,
+        agent_repo.clone(),
+        services_repo.clone(),
+        stop_service,
     ));
 
     (reloader, assign_usecase)
@@ -271,4 +308,27 @@ pub async fn server_init(
     );
 
     Ok((file_server, network_manager))
+}
+
+pub async fn commands_init(
+    reloader: &Arc<ConfigReloader>,
+    assign_usecase: &Arc<AssignService>,
+) -> Arc<InMemoryCommandsManager> {
+    let commands_manager = Arc::new(InMemoryCommandsManager::new(
+        get_config_path,
+        reloader.clone(),
+        assign_usecase.clone(),
+    ));
+
+    commands_manager
+        .register_command(Arc::new(TestCliCommand::new()))
+        .await;
+    commands_manager
+        .register_command(Arc::new(ReloadConfigCommand::new()))
+        .await;
+    commands_manager
+        .register_command(Arc::new(ServiceAssignCommand::new()))
+        .await;
+
+    commands_manager
 }

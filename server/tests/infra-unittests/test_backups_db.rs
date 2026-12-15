@@ -1,8 +1,10 @@
 use std::sync::Arc;
 
-use application::database::repositories::backups_db::BackupsDb;
+use application::database::repositories::{backups_db::BackupsDb, services_db::ServicesDb};
 use config::{config::Config, service::backup::config::BackupType};
-use infrastructure::database::turso::{backups::TursoBackupsDb, connection::TursoDbConnection};
+use infrastructure::database::turso::{
+    backups::TursoBackupsDb, connection::TursoDbConnection, services::TursoServicesDb,
+};
 use tempdir::TempDir;
 
 use crate::common::{generate_db::generate_db, load_config::load_config};
@@ -13,6 +15,14 @@ async fn setup() -> (Arc<dyn BackupsDb>, Arc<TursoDbConnection>, TempDir, Config
     let db = Arc::new(db);
 
     let backups_db = Arc::new(TursoBackupsDb::new(db.clone()));
+    let services_db = Arc::new(TursoServicesDb::new(db.clone(), backups_db.clone()));
+
+    for (_, service_config) in config.services_config.iter() {
+        services_db
+            .ensure_service(service_config.clone())
+            .await
+            .expect("Failed to ensure service");
+    }
 
     return (backups_db, db, tempdir, config);
 }

@@ -39,4 +39,6 @@ pub enum AgentCommunicationError {
         "Invalid keepalive ping/pong response for agent: {0} (AgentToServerMsg::Pong is expected)"
     )]
     InvalidKeepalivePingPongResponse(String),
+    #[error("Agent is not ready")]
+    AgentNotReady,
 }

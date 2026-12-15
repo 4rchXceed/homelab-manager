@@ -1,3 +1,4 @@
+use serde::{Deserialize, Serialize};
 use yaml_rust2::Yaml;
 
 use crate::errors::ConfigError;
@@ -6,10 +7,12 @@ pub type GeneratorArguments = Vec<Yaml>;
 
 pub type VariableArguments = Yaml;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct GeneratorConfig {
     pub generator_id: String,
+    #[serde(skip_serializing, skip_deserializing)]
     pub args: Vec<Yaml>,
+    pub args_txt: String,
 }
 
 impl GeneratorConfig {
@@ -28,6 +31,7 @@ impl GeneratorConfig {
         return Ok(Self {
             generator_id: String::from(generator_id),
             args: args_raw,
+            args_txt: format!("{:?}", yaml),
         });
     }
 }

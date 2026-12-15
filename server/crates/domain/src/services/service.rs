@@ -13,6 +13,8 @@ pub struct Service {
     pub config_files: Vec<ConfigFile>,
     pub agent_host_id: Option<String>,
     pub sync_config: Option<SyncConfig>,
+    pub stop_commands: Vec<String>,
+    pub stop_timeout: usize,
 }
 
 impl Service {
@@ -36,6 +38,8 @@ impl Service {
             config_files: config_files,
             agent_host_id: agent_host,
             sync_config: sync_config,
+            stop_commands: config.stop_cmd,
+            stop_timeout: config.stop_timeout,
         };
     }
 }

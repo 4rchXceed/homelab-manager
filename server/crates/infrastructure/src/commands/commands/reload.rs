@@ -1,7 +1,6 @@
 use application::commands::{cmd_context::CmdContext, repositories::command::Command};
 use async_trait::async_trait;
 use config::loader::ConfigLoader;
-use log::error;
 
 const HELP: &str = "This command will reload the configuration from it's path.
 It's default path is at: ./config/config.yaml
@@ -47,8 +46,6 @@ impl Command for ReloadConfigCommand {
             .load()
             .map_err(|e| e.to_string())?
             .0;
-
-        error!("TODO: Implement checks for what can be reloaded and what can't be reloaded");
 
         context
             .config_reloader

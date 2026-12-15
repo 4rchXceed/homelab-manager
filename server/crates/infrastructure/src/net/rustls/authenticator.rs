@@ -138,6 +138,22 @@ impl TlsAgentAuthenticator {
 
         trace!("Agent acknowledged reverse API key :)");
 
+        trace!("Waiting for agent to be ready...");
+
+        let mut ready = [0u8; 5];
+        net_agent
+            .read(&mut ready)
+            .await
+            .map_err(|e| AgentCommunicationError::NetError(e.to_string()))?;
+
+        if &ready != b"READY" {
+            trace!("Agent is not ready :(");
+
+            return Err(AgentCommunicationError::AgentNotReady);
+        }
+
+        trace!("Agent is ready!");
+
         return Ok(());
     }
 

@@ -3,10 +3,13 @@ use std::sync::Arc;
 use application::{
     agent::repositories::agents_repository::AgentsRepository,
     database::repositories::agents_db::AgentsDb,
-    generators::usecases::{generate::GenerateConfig, reload::ReloadService},
+    generators::usecases::generate::GenerateConfig,
     services::{
         repositories::services_repository::ServicesRepository,
-        usecases::{assign_service::AssignService, regenerate::RegenerateService},
+        usecases::{
+            assign_service::AssignService, regenerate::RegenerateService, reload::ReloadService,
+            stop::StopService,
+        },
     },
     var_provider::{context::VarProviderContext, repositories::var_provider::VarProvider},
 };
@@ -98,6 +101,7 @@ async fn setup() -> (TempDir, Arc<dyn VarProvider>, AssignService) {
         services_db.clone(),
         user_vars_db,
         ip_vars_db,
+        StopService::new(agent_repository.clone()),
     ));
 
     services_repository
@@ -122,7 +126,14 @@ async fn setup() -> (TempDir, Arc<dyn VarProvider>, AssignService) {
         reload,
     );
 
-    let assign = AssignService::new(services_repository.clone(), services_db, regenerate);
+    let stop_service = StopService::new(agent_repository.clone());
+
+    let assign = AssignService::new(
+        services_repository.clone(),
+        services_db,
+        regenerate,
+        stop_service,
+    );
 
     let ip_var_provider = Arc::new(IpVarProvider::new(services_repository, agent_repository));
 
