@@ -72,7 +72,7 @@ async fn test_update_agent_for_fail() {
     let result1_fail = services_db
         .update_agent_for(
             String::from("test_service_doesnt_exist"),
-            String::from("test-agent"),
+            Some(String::from("test-agent")),
         )
         .await
         .map_err(|e| e.to_string());
@@ -80,7 +80,7 @@ async fn test_update_agent_for_fail() {
     let result2_fail = services_db
         .update_agent_for(
             String::from("test_service"),
-            String::from("test-agent-doesnt-exist"),
+            Some(String::from("test-agent-doesnt-exist")),
         )
         .await
         .map_err(|e| e.to_string());
@@ -111,7 +111,10 @@ async fn test_update_agent_for_ok() {
         .expect("Failed to ensure agent");
 
     services_db
-        .update_agent_for(String::from("test_service"), String::from("test-agent"))
+        .update_agent_for(
+            String::from("test_service"),
+            Some(String::from("test-agent")),
+        )
         .await
         .map_err(|e| e.to_string())
         .expect("Failed to update agent");

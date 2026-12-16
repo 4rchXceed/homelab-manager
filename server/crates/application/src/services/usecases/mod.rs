@@ -3,3 +3,4 @@ pub mod errors;
 pub mod regenerate;
 pub mod reload;
 pub mod stop;
+pub mod unassign_service;

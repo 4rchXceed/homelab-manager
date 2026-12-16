@@ -9,8 +9,9 @@ use crate::{
     interactions::repositories::user_context::UserContext,
     services::{
         repositories::services_repository::ServicesRepository,
-        usecases::{regenerate::RegenerateService, stop::StopService},
+        usecases::{regenerate::RegenerateService, unassign_service::UnassignService},
     },
+    var_provider::usecases::update_dependants::UpdateDependants,
 };
 
 #[derive(Clone)]
@@ -20,7 +21,8 @@ pub struct ConfigReloader {
     regenerate_service: RegenerateService,
     agents_repo: Arc<dyn AgentsRepository>,
     services_repo: Arc<dyn ServicesRepository>,
-    stop_service: StopService,
+    update_dependants: UpdateDependants,
+    unassign_service: UnassignService,
 }
 
 impl ConfigReloader {
@@ -30,7 +32,8 @@ impl ConfigReloader {
         regenerate_service: RegenerateService,
         agents_repo: Arc<dyn AgentsRepository>,
         services_repo: Arc<dyn ServicesRepository>,
-        stop_service: StopService,
+        update_dependants: UpdateDependants,
+        unassign_service: UnassignService,
     ) -> Self {
         Self {
             reloadables,
@@ -38,7 +41,8 @@ impl ConfigReloader {
             regenerate_service,
             agents_repo,
             services_repo,
-            stop_service,
+            update_dependants,
+            unassign_service,
         }
     }
 
@@ -92,43 +96,53 @@ impl ConfigReloader {
             }
         }
 
+        let mut reloaded_services = Vec::new();
+
         for dirty_service in services_to_reload.iter() {
-            user_context
-                .println(&format!(
-                    "Reloading service '{}' due to config changes...",
-                    dirty_service
-                ))
-                .await;
-
-            let service = self
-                .services_repo
-                .get_service(dirty_service.clone())
-                .await
-                .map_err(|e| format!("Failed to get service: {e}"))?
-                .ok_or(format!("Service {dirty_service} not found??"))?;
-
-            let has_agent = {
-                let service = service.lock().await;
-
-                service.agent_host_id.is_some()
-            };
-
-            if has_agent {
-                // Do NOT fail the whole reload if one service fails to regenerate (so a single agent doesn't block the whole reload)
-                let result = self
-                    .regenerate_service
-                    .regenerate(dirty_service.clone(), user_context.clone())
+            if !reloaded_services.contains(dirty_service) {
+                user_context
+                    .println(&format!(
+                        "Reloading service '{}' due to config changes...",
+                        dirty_service
+                    ))
                     .await;
 
-                if let Err(e) = result {
-                    user_context
-                        .error_print(&format!(
-                            "Failed to reload service {dirty_service}: {e} !!!"
-                        ))
+                let service = self
+                    .services_repo
+                    .get_service(dirty_service.clone())
+                    .await
+                    .map_err(|e| format!("Failed to get service: {e}"))?
+                    .ok_or(format!("Service {dirty_service} not found??"))?;
+
+                let has_agent = {
+                    let service = service.lock().await;
+
+                    service.agent_host_id.is_some()
+                };
+
+                if has_agent {
+                    // Do NOT fail the whole reload if one service fails to regenerate (so a single agent doesn't block the whole reload)
+                    let result = self
+                        .regenerate_service
+                        .regenerate(dirty_service.clone(), user_context.clone())
                         .await;
+
+                    if let Err(e) = result {
+                        user_context
+                            .error_print(&format!(
+                                "Failed to reload service {dirty_service}: {e} !!!"
+                            ))
+                            .await;
+                    }
+                } else {
+                    user_context.println(&format!("No need to reload service {dirty_service} because it has no agent assigned.")).await;
                 }
-            } else {
-                user_context.println(&format!("No need to reload service {dirty_service} because it has no agent assigned.")).await;
+
+                self.update_dependants
+                    .update_when_config_change(dirty_service.clone(), user_context.clone())
+                    .await?;
+
+                reloaded_services.push(dirty_service.clone());
             }
         }
 
@@ -147,6 +161,10 @@ impl ConfigReloader {
                 .println(&format!("Disabling service: {service_id}"))
                 .await;
 
+            self.update_dependants
+                .update_when_config_change(service_id.clone(), user_context.clone())
+                .await?;
+
             let service = self
                 .services_repo
                 .get_service(service_id.clone())
@@ -154,14 +172,10 @@ impl ConfigReloader {
                 .map_err(|e| format!("Failed to get service: {e}"))?
                 .ok_or(format!("Service {service_id} not found??"))?;
 
-            let (agent_id, stop_commands, stop_timeout) = {
+            let agent_id = {
                 let service = service.lock().await;
 
-                (
-                    service.agent_host_id.clone(),
-                    service.stop_commands.clone(),
-                    service.stop_timeout,
-                )
+                service.agent_host_id.clone()
             };
 
             if let Some(agent_id) = agent_id {
@@ -169,14 +183,10 @@ impl ConfigReloader {
                     .println(&format!("Stopping service {service_id} on agent {agent_id} because it has been deleted..."))
                     .await;
 
+                // UNASSIGN in order for the dependant system to work properly
                 let result = self
-                    .stop_service
-                    .stop_service(
-                        agent_id.clone(),
-                        service_id.clone(),
-                        stop_commands,
-                        stop_timeout,
-                    )
+                    .unassign_service
+                    .stop_and_unassign(service_id.clone(), user_context.clone())
                     .await;
 
                 if let Err(e) = result {
@@ -186,6 +196,10 @@ impl ConfigReloader {
                         ))
                         .await;
                 }
+
+                self.update_dependants
+                    .update_when_assignment_change(service_id.clone(), user_context.clone())
+                    .await?;
             }
 
             self.services_repo

@@ -7,7 +7,7 @@ use application::{
     },
     generic::usecases::reloader::ConfigReloader,
     interactions::repositories::user_context::UserContext,
-    services::usecases::assign_service::AssignService,
+    services::usecases::{assign_service::AssignService, unassign_service::UnassignService},
 };
 use async_trait::async_trait;
 use tokio::sync::RwLock;
@@ -17,6 +17,7 @@ pub struct InMemoryCommandsManager {
     get_config_path: fn() -> String,
     config_reloader: Arc<ConfigReloader>,
     assign_service: Arc<AssignService>,
+    unassign_service: Arc<UnassignService>,
 }
 
 impl InMemoryCommandsManager {
@@ -24,12 +25,14 @@ impl InMemoryCommandsManager {
         get_config_path: fn() -> String,
         config_reloader: Arc<ConfigReloader>,
         assign_service: Arc<AssignService>,
+        unassign_service: Arc<UnassignService>,
     ) -> Self {
         Self {
             commands_map: Arc::new(RwLock::new(HashMap::new())),
             get_config_path,
             config_reloader,
             assign_service,
+            unassign_service,
         }
     }
 }
@@ -100,6 +103,7 @@ impl CommandsManager for InMemoryCommandsManager {
                         get_config_path: self.get_config_path,
                         config_reloader: self.config_reloader.clone(),
                         service_assign: self.assign_service.clone(),
+                        service_unassign: self.unassign_service.clone(),
                     };
 
                     let result = command.execute(&context, args.to_vec()).await;

@@ -1,6 +1,5 @@
 use application::commands::{cmd_context::CmdContext, repositories::command::Command};
 use async_trait::async_trait;
-use config::loader::ConfigLoader;
 
 const HELP: &str = "<Yap here>";
 

@@ -23,6 +23,8 @@ pub const DEFAULT_LOG_LEVEL: &str = "INFO";
 pub const DEFAULT_FILE_SERVER_TIMEOUT: Duration = Duration::from_secs(1000);
 pub const DEFAULT_FILE_SERVER_LOCAL_PORT: u16 = 4339;
 pub const DAEMON_MODE_FILE_PATH: &str = "/tmp/homelab-manager-mode";
+pub const DEFAULT_STOP_COMMANDS: [&str; 1] = ["docker compose stop"];
+pub const DEFAULT_RELOAD_COMMANDS: [&str; 1] = ["docker compose restart"];
 
 // Some long texts
 pub const DAEMON_PROMPT_ERROR_MESSAGE: &str =

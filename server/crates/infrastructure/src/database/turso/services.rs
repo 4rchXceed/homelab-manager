@@ -122,25 +122,30 @@ impl ServicesDb for TursoServicesDb {
     async fn update_agent_for(
         &self,
         service_id: String,
-        agent_host_id: String,
+        agent_host_id: Option<String>,
     ) -> Result<(), String> {
         let conn = self
             .connection
             .create_connection()
             .map_err(|e| e.to_string())?;
 
-        let mut rows = conn
-            .query(sql!(get_agent_db_id), (agent_host_id.clone(),))
-            .await
-            .map_err(|e| e.to_string())?;
+        let agent_host_id = match agent_host_id {
+            Some(agent_host_id) => {
+                let mut rows = conn
+                    .query(sql!(get_agent_db_id), (agent_host_id.clone(),))
+                    .await
+                    .map_err(|e| e.to_string())?;
 
-        let row = rows
-            .next()
-            .await
-            .map_err(|e| e.to_string())?
-            .ok_or("Agent not found in database")?;
+                let row = rows
+                    .next()
+                    .await
+                    .map_err(|e| e.to_string())?
+                    .ok_or("Agent not found in database")?;
 
-        let agent_host_id = row.get::<u64>(0).map_err(|e| e.to_string())?;
+                Some(row.get::<i64>(0).map_err(|e| e.to_string())?)
+            }
+            None => None,
+        };
 
         if !self
             .service_exists(conn.clone(), service_id.clone())

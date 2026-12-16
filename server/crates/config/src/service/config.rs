@@ -5,7 +5,7 @@ use crate::{
     errors::ConfigError,
     service::{backup::config::BackupConfig, config_file::config::ConfigFileConfig},
 };
-use consts::{DEFAULT_SERVICE_DESCRIPTION, DEFAULT_STOP_TIMEOUT};
+use consts::{DEFAULT_SERVICE_DESCRIPTION, DEFAULT_STOP_COMMANDS, DEFAULT_STOP_TIMEOUT};
 
 #[derive(Debug, Clone)]
 pub struct ServiceConfig {
@@ -36,7 +36,7 @@ impl ServiceConfig {
 
         let stop_cmd = yaml["stop_cmd"]
             .as_vec()
-            .unwrap_or(&Vec::new())
+            .unwrap_or(&DEFAULT_STOP_COMMANDS.map(|s| Yaml::from_str(s)).to_vec())
             .iter()
             .map(|v| {
                 v.as_str()

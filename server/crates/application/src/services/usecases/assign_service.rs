@@ -9,6 +9,7 @@ use crate::{
         repositories::services_repository::ServicesRepository,
         usecases::{regenerate::RegenerateService, stop::StopService},
     },
+    var_provider::usecases::update_dependants::UpdateDependants,
 };
 
 pub struct AssignService {
@@ -16,6 +17,7 @@ pub struct AssignService {
     services_db: Arc<dyn ServicesDb>,
     generate: RegenerateService,
     stop: StopService,
+    update_dependants: UpdateDependants,
 }
 
 impl AssignService {
@@ -24,12 +26,14 @@ impl AssignService {
         services_db: Arc<dyn ServicesDb>,
         generate: RegenerateService,
         stop: StopService,
+        update_dependants: UpdateDependants,
     ) -> Self {
         return Self {
             services_repo,
             services_db,
             generate,
             stop,
+            update_dependants,
         };
     }
 
@@ -52,6 +56,14 @@ impl AssignService {
 
             let old_host = service.agent_host_id.clone();
 
+            user_context
+                .println(&format!(
+                    "Changing agent for service {service_id}: {} -> {}",
+                    old_host.clone().unwrap_or(String::from("None")),
+                    agent_id.clone()
+                ))
+                .await;
+
             if let Some(host) = &service.agent_host_id
                 && *host == agent_id
             {
@@ -66,7 +78,7 @@ impl AssignService {
             }
 
             self.services_db
-                .update_agent_for(service.id.clone(), agent_id.clone())
+                .update_agent_for(service.id.clone(), Some(agent_id.clone()))
                 .await
                 .map_err(|e| format!("Failed to ensure service into db: {}", e))?;
 
@@ -80,16 +92,26 @@ impl AssignService {
         };
 
         self.generate
-            .regenerate(service_id.clone(), user_context)
+            .regenerate(service_id.clone(), user_context.clone())
             .await
             .map_err(|e| format!("Failed to regenerate service: {}", e))?;
 
-        if let Some(old) = old_agent_id {
+        if let Some(old_agent) = old_agent_id {
             self.stop
-                .stop_service(service_id, old, stop_commands, stop_timeout)
+                .stop_service(old_agent, service_id.clone(), stop_commands, stop_timeout)
                 .await
                 .map_err(|e| format!("Failed to stop service: {}", e))?;
         }
+
+        user_context
+            .println(&format!(
+                "Service {service_id} has been assigned to agent {agent_id} now updating its dependants if any..."
+            ))
+            .await;
+
+        self.update_dependants
+            .update_when_assignment_change(service_id, user_context)
+            .await?;
 
         return Ok(());
     }

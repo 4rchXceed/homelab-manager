@@ -1,8 +1,11 @@
+use std::collections::HashMap;
+
 use application::var_provider::{
     context::VarProviderContext, repositories::var_provider::VarProvider,
 };
 use async_trait::async_trait;
 use config::service::config_file::generator::config::VariableArguments;
+use domain::user_vars::dependency_types::DependencyType;
 
 use crate::var_provider::types::errors::VariableProviderError;
 
@@ -31,5 +34,12 @@ impl VarProvider for StringVarProvider {
         } else {
             return Err(VariableProviderError::StringVarProviderMissingValue.to_string());
         }
+    }
+
+    async fn get_dependant_services(
+        &self,
+        _service_id: String,
+    ) -> Result<HashMap<DependencyType, String>, String> {
+        return Ok(HashMap::new());
     }
 }

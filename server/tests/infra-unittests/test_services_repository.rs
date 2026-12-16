@@ -15,6 +15,7 @@ use application::{
             stop::StopService,
         },
     },
+    var_provider::usecases::update_dependants::UpdateDependants,
 };
 use config::config::Config;
 use domain::agent::protocol::message::{GeneratorMode, ServerToAgentMsg};
@@ -108,14 +109,14 @@ async fn setup() -> (
     let ip_updates_db = Arc::new(TursoIpUpdatesDb::new(db.clone()));
 
     // GenerateConfig usecase
-    let generate_config = GenerateConfig::new(generator_bases_registry, var_proider_registry);
+    let generate_config =
+        GenerateConfig::new(generator_bases_registry, var_proider_registry.clone());
 
     // Service repository
     let service_repo = Arc::new(InMemoryServicesRepository::new(
         services_db.clone(),
         user_vars_db.clone(),
         ip_updates_db.clone(),
-        StopService::new(agent_repo.clone()),
     ));
 
     let reload = ReloadService::new();
@@ -129,7 +130,13 @@ async fn setup() -> (
 
     let stop_service = StopService::new(agent_repo.clone());
 
-    let assign = AssignService::new(service_repo.clone(), services_db, generate, stop_service);
+    let assign = AssignService::new(
+        service_repo.clone(),
+        services_db,
+        generate.clone(),
+        stop_service,
+        UpdateDependants::new(var_proider_registry, generate),
+    );
 
     return (
         service_repo,

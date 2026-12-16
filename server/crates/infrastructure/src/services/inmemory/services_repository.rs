@@ -1,7 +1,6 @@
 use application::database::repositories::user_vars_db::UserVarsDb;
 use application::interactions::repositories::user_context::UserContext;
 use application::services::repositories::services_repository::ServicesRepository;
-use application::services::usecases::stop::StopService;
 use application::{
     database::repositories::ip_updates_db::IpUpdatesDb,
     generic::repositories::reloadable::Reloadable,
@@ -39,7 +38,6 @@ pub struct InMemoryServicesRepository {
     services_db: Arc<dyn ServicesDb>,
     user_vars_db: Arc<dyn UserVarsDb>,
     ip_updates_db: Arc<dyn IpUpdatesDb>,
-    stop_service: StopService,
 }
 
 impl InMemoryServicesRepository {
@@ -47,14 +45,12 @@ impl InMemoryServicesRepository {
         services_db: Arc<dyn ServicesDb>,
         user_vars_db: Arc<dyn UserVarsDb>,
         ip_updates_db: Arc<dyn IpUpdatesDb>,
-        stop_service: StopService,
     ) -> Self {
         return Self {
             services: Arc::new(RwLock::new(HashMap::new())),
             services_db: services_db,
             user_vars_db: user_vars_db,
             ip_updates_db: ip_updates_db,
-            stop_service: stop_service,
         };
     }
 

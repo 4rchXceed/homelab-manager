@@ -387,3 +387,11 @@ Finished most of the config reload system + service:assign command
 - Added a new command: service:assign
 - Added stricter mode for the Turso database: foreign keys are now enforced, and also strict typing
 - Added a disable mode for agents / services when they are removed from the config
+
+## LAST: 39ca64933a7050f3fb68f83117424ba76cbafa67
+service:unassign command + unassign_service usecase + var dependencies for var providers
+- Added a new command: service:unassign
+- Added a new usecase: unassign_service
+- Added var dependencies for the var providers
+- Tester the reload system deeper (and fixed a lot of bugs)
+- Bugfixes

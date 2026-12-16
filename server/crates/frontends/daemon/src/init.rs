@@ -23,10 +23,13 @@ use application::{
         repositories::services_repository::ServicesRepository,
         usecases::{
             assign_service::AssignService, regenerate::RegenerateService, reload::ReloadService,
-            stop::StopService,
+            stop::StopService, unassign_service::UnassignService,
         },
     },
-    var_provider::repositories::var_provider_registry::VarProviderRegistry,
+    var_provider::{
+        repositories::var_provider_registry::VarProviderRegistry,
+        usecases::update_dependants::UpdateDependants,
+    },
 };
 use clap::Parser;
 use config::{config::Config, generic::config::LogLevel, loader::ConfigLoader};
@@ -34,7 +37,8 @@ use infrastructure::{
     agent::inmemory::agent_repository::InMemoryAgentsRepository,
     commands::{
         commands::{
-            reload::ReloadConfigCommand, service_assign::ServiceAssignCommand, test::TestCliCommand,
+            reload::ReloadConfigCommand, service_assign::ServiceAssignCommand,
+            service_unassign::ServiceUnassignCommand, test::TestCliCommand,
         },
         inmemory::commands_manager::InMemoryCommandsManager,
     },
@@ -166,7 +170,6 @@ pub async fn repos_init(
         services_db.clone(),
         user_vars_db.clone(),
         ip_updates_db.clone(),
-        StopService::new(agent_repo.clone()),
     ));
     reloadables.push(services_repo.clone());
 
@@ -200,6 +203,7 @@ pub async fn registries_init(
     agent_repo: &Arc<dyn AgentsRepository>,
     services_repo: &Arc<dyn ServicesRepository>,
     generator_config_repo: &Arc<dyn GeneratorConfigRepository>,
+    ip_updates_db: &Arc<dyn IpUpdatesDb>,
 ) -> (Arc<dyn VarProviderRegistry>, Arc<dyn GeneratorBaseRegistry>) {
     // Registries
     // --- Var provider registry
@@ -214,6 +218,7 @@ pub async fn registries_init(
     let ip_var_provider = Arc::new(IpVarProvider::new(
         services_repo.clone(),
         agent_repo.clone(),
+        ip_updates_db.clone(),
     ));
     var_provider_registry.add(ip_var_provider).await;
 
@@ -241,7 +246,11 @@ pub fn usecases_init(
     var_provider_registry: &Arc<dyn VarProviderRegistry>,
     generator_bases_registry: &Arc<dyn GeneratorBaseRegistry>,
     config_db: &Arc<dyn ConfigDb>,
-) -> (Arc<ConfigReloader>, Arc<AssignService>) {
+) -> (
+    Arc<ConfigReloader>,
+    Arc<AssignService>,
+    Arc<UnassignService>,
+) {
     // Usecases
 
     let reload = ReloadService::new();
@@ -260,12 +269,25 @@ pub fn usecases_init(
 
     let stop_service = StopService::new(agent_repo.clone());
 
+    let update_dependants_usecase = UpdateDependants::new(
+        var_provider_registry.clone(),
+        regenerate_service_usecase.clone(),
+    );
+
     let assign_usecase = Arc::new(AssignService::new(
         services_repo.clone(),
         services_db.clone(),
         regenerate_service_usecase.clone(),
         stop_service.clone(),
+        update_dependants_usecase.clone(),
     ));
+
+    let unassign_usecase = UnassignService::new(
+        services_repo.clone(),
+        services_db.clone(),
+        stop_service,
+        update_dependants_usecase.clone(),
+    );
 
     let reloader = Arc::new(ConfigReloader::new(
         reloadables,
@@ -273,10 +295,11 @@ pub fn usecases_init(
         regenerate_service_usecase,
         agent_repo.clone(),
         services_repo.clone(),
-        stop_service,
+        update_dependants_usecase.clone(),
+        unassign_usecase.clone(),
     ));
 
-    (reloader, assign_usecase)
+    (reloader, assign_usecase, Arc::new(unassign_usecase))
 }
 
 pub async fn server_init(
@@ -313,11 +336,13 @@ pub async fn server_init(
 pub async fn commands_init(
     reloader: &Arc<ConfigReloader>,
     assign_usecase: &Arc<AssignService>,
+    unassign_usecase: &Arc<UnassignService>,
 ) -> Arc<InMemoryCommandsManager> {
     let commands_manager = Arc::new(InMemoryCommandsManager::new(
         get_config_path,
         reloader.clone(),
         assign_usecase.clone(),
+        unassign_usecase.clone(),
     ));
 
     commands_manager
@@ -328,6 +353,9 @@ pub async fn commands_init(
         .await;
     commands_manager
         .register_command(Arc::new(ServiceAssignCommand::new()))
+        .await;
+    commands_manager
+        .register_command(Arc::new(ServiceUnassignCommand::new()))
         .await;
 
     commands_manager

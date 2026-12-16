@@ -1,10 +1,14 @@
+use std::collections::HashMap;
+
 use application::{
     agent::repositories::agents_repository::AgentsRepository,
+    database::repositories::ip_updates_db::IpUpdatesDb,
     services::repositories::services_repository::ServicesRepository,
     var_provider::{context::VarProviderContext, repositories::var_provider::VarProvider},
 };
 use async_trait::async_trait;
 use config::service::config_file::generator::config::VariableArguments;
+use domain::user_vars::dependency_types::DependencyType;
 use turso::core::alloc::Arc;
 
 use crate::var_provider::types::errors::VariableProviderError;
@@ -12,16 +16,19 @@ use crate::var_provider::types::errors::VariableProviderError;
 pub struct IpVarProvider {
     services_repository: Arc<dyn ServicesRepository>,
     agents_repository: Arc<dyn AgentsRepository>,
+    ip_updates_db: Arc<dyn IpUpdatesDb>,
 }
 
 impl IpVarProvider {
     pub fn new(
         services_repository: Arc<dyn ServicesRepository>,
         agents_repository: Arc<dyn AgentsRepository>,
+        ip_updates_db: Arc<dyn IpUpdatesDb>,
     ) -> Self {
         return Self {
             services_repository,
             agents_repository,
+            ip_updates_db,
         };
     }
 }
@@ -93,5 +100,23 @@ impl VarProvider for IpVarProvider {
         };
 
         return Ok(ip);
+    }
+
+    async fn get_dependant_services(
+        &self,
+        service_id: String,
+    ) -> Result<HashMap<DependencyType, String>, String> {
+        let deps = self
+            .ip_updates_db
+            .get_dependencies(service_id.clone())
+            .await
+            .map_err(|e| format!("Failed to get dependencies: {e}"))?;
+
+        let dependant_services = deps
+            .iter()
+            .map(|dep| (DependencyType::AgentChange, dep.clone()))
+            .collect();
+
+        return Ok(dependant_services);
     }
 }

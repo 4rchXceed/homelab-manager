@@ -1,3 +1,4 @@
+use consts::DEFAULT_RELOAD_COMMANDS;
 use serde::{Deserialize, Serialize};
 use yaml_rust2::Yaml;
 
@@ -20,7 +21,7 @@ impl ConfigFileConfig {
 
         let reload_cmd = yaml["reload_cmd"]
             .as_vec()
-            .unwrap_or(&Vec::new())
+            .unwrap_or(&DEFAULT_RELOAD_COMMANDS.map(|s| Yaml::from_str(s)).to_vec())
             .iter()
             .map(|v| {
                 v.as_str()

@@ -11,8 +11,12 @@ use application::{
             stop::StopService,
         },
     },
-    var_provider::{context::VarProviderContext, repositories::var_provider::VarProvider},
+    var_provider::{
+        context::VarProviderContext, repositories::var_provider::VarProvider,
+        usecases::update_dependants::UpdateDependants,
+    },
 };
+use domain::user_vars::dependency_types::DependencyType;
 use infrastructure::{
     agent::inmemory::agent_repository::InMemoryAgentsRepository,
     database::turso::{
@@ -95,13 +99,12 @@ async fn setup() -> (TempDir, Arc<dyn VarProvider>, AssignService) {
     ));
 
     let user_vars_db = Arc::new(TursoUserVarsDb::new(conn.clone()));
-    let ip_vars_db = Arc::new(TursoIpUpdatesDb::new(conn.clone()));
+    let ip_updates_db = Arc::new(TursoIpUpdatesDb::new(conn.clone()));
 
     let services_repository = Arc::new(InMemoryServicesRepository::new(
         services_db.clone(),
         user_vars_db,
-        ip_vars_db,
-        StopService::new(agent_repository.clone()),
+        ip_updates_db.clone(),
     ));
 
     services_repository
@@ -117,7 +120,7 @@ async fn setup() -> (TempDir, Arc<dyn VarProvider>, AssignService) {
 
     let var_provider_registry = Arc::new(InMemoryVarProviderRegistry::new());
 
-    let generate = GenerateConfig::new(generator_registry, var_provider_registry);
+    let generate = GenerateConfig::new(generator_registry, var_provider_registry.clone());
 
     let regenerate = RegenerateService::new(
         services_repository.clone(),
@@ -131,11 +134,16 @@ async fn setup() -> (TempDir, Arc<dyn VarProvider>, AssignService) {
     let assign = AssignService::new(
         services_repository.clone(),
         services_db,
-        regenerate,
+        regenerate.clone(),
         stop_service,
+        UpdateDependants::new(var_provider_registry, regenerate),
     );
 
-    let ip_var_provider = Arc::new(IpVarProvider::new(services_repository, agent_repository));
+    let ip_var_provider = Arc::new(IpVarProvider::new(
+        services_repository,
+        agent_repository,
+        ip_updates_db,
+    ));
 
     return (tempdir, ip_var_provider, assign);
 }
@@ -188,6 +196,35 @@ async fn test_success_default() {
         .expect("Failed to process OK ip var");
 
     assert_eq!(ip, "192.168.1.111");
+}
+
+#[tokio::test]
+async fn test_get_dependant_services_ok() {
+    let (_tempdir, ip_var_provider, _assign) = setup().await;
+
+    let args = load_yaml(YAML_OK_DEFAULT);
+
+    ip_var_provider
+        .process(
+            args,
+            String::from("test_service"),
+            VarProviderContext {
+                user_context: Arc::new(PanicContext::new()),
+            },
+        )
+        .await
+        .expect("Failed to process OK ip var");
+
+    let dependants = ip_var_provider
+        .get_dependant_services(String::from("test_service"))
+        .await
+        .expect("Failed to get dependant services");
+
+    assert_eq!(dependants.len(), 1);
+    assert_eq!(
+        dependants.get(&DependencyType::AgentChange),
+        Some(&String::from("test_service"))
+    );
 }
 
 #[tokio::test]

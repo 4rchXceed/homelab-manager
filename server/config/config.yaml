@@ -38,12 +38,24 @@ generators:
   set_port:
     base: replace
     string: "PORT_REPLACE"
+  set_port_other:
+    base: replace
+    string: "HOST_PORT"
   set_ip:
     base: replace
     string: "IP_REPLACE"
 
 services:
   other_subservice:
+    config_files:
+      - path: docker-compose.yaml
+        reload_timeout: 20s
+        generators:
+          - name: set_port_other
+            args:
+              - type: user_var
+                name: "Enter the port"
+                id: port
   service_id:
     datas:
       - ./path/to/some/data # TODO
@@ -61,7 +73,7 @@ services:
       - path: .env
         reload_cmd:
           - docker compose restart
-          - echo "Config updated" >> ./config_update.log
+          - echo "Config updated!!" >> ./config_update.log
         reload_timeout: 5s
         generators:
           - name: generator_name
@@ -88,7 +100,7 @@ services:
                 get: other_subservice
                 # Required => true by default: will raise an error if other_subservice has no assigned agent.
                 # You can set to false to avoid circular dependencies.
-                required: true
+                required: false
                 default_ip: "127.0.0.1"
 agents:
   - id: main
