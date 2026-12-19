@@ -3,7 +3,7 @@ use yaml_rust2::Yaml;
 
 use crate::{
     errors::ConfigError,
-    generic::{fileserver_auth::FileServerAuthConfig, net::NetConfig},
+    general::{fileserver_auth::FileServerAuthConfig, net::NetConfig},
 };
 use consts::{
     DEFAULT_BACKUP_CHECK_INTERVAL, DEFAULT_DATABASE_FILE_PATH, DEFAULT_FILESERVER_STARTUP_TIMEOUT,

@@ -1,4 +1,4 @@
-config:
+general:
   services_folder: "./services"
   database_file: "./test.db"
   net:
@@ -28,6 +28,16 @@ generators:
 services:
   test_service:
   test_service2:
+    config_files:
+      - path: .env
+        reload_timeout: 20s
+        generators:
+          - name: set_password
+            args:
+              - type: ip_var
+                get: test_service
+                required: false
+                default_ip: 192.168.1.111
 
 agents:
   - id: test-agent

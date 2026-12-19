@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use config::generic::net::NetConfig;
+use config::general::net::NetConfig;
 use tokio::net::TcpListener;
 use tokio_rustls::{
     TlsAcceptor,

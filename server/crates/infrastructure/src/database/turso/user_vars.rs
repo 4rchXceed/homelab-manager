@@ -69,7 +69,7 @@ impl TursoUserVarsDb {
             .create_connection()
             .map_err(|e| e.to_string())?;
 
-        if let Some(_) = self.get_value(var_id.clone()).await? {
+        if self.value_exists(var_id.clone()).await? {
             conn.execute(sql!(update_user_var_value), (value, var_id))
                 .await
                 .map_err(|e| e.to_string())?;
@@ -83,6 +83,26 @@ impl TursoUserVarsDb {
             return Ok(());
         }
     }
+
+    async fn value_exists(&self, var_id: String) -> Result<bool, String> {
+        let conn = self
+            .connection
+            .create_connection()
+            .map_err(|e| e.to_string())?;
+
+        let mut rows = conn
+            .query(sql!(get_user_var_value), (var_id.clone(),))
+            .await
+            .map_err(|e| e.to_string())?;
+
+        let first_row = rows.next().await.map_err(|e| e.to_string())?;
+
+        if let Some(_) = first_row {
+            return Ok(true);
+        } else {
+            return Ok(false);
+        }
+    }
 }
 
 #[async_trait]
@@ -94,7 +114,7 @@ impl UserVarsDb for TursoUserVarsDb {
             .map_err(|e| e.to_string())?;
 
         let mut rows = conn
-            .query(sql!(get_user_var_value), (var_id,))
+            .query(sql!(get_user_var_value), (var_id.clone(),))
             .await
             .map_err(|e| e.to_string())?;
 

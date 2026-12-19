@@ -395,3 +395,10 @@ service:unassign command + unassign_service usecase + var dependencies for var p
 - Added var dependencies for the var providers
 - Tester the reload system deeper (and fixed a lot of bugs)
 - Bugfixes
+
+## LAST: 0ae872156e664dee029557fc16907c789987949e
+Wrote a YAML config schema for the server config + bugfixes
+- Create a docs/schema.yaml -> full schema for the server's yaml config
+- Fixed 'agent-keepalive' bug
+- Fixed the no-host regeneration bug
+See [My notes](NOTES.md)

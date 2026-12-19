@@ -4,6 +4,7 @@ use application::{
     agent::repositories::agents_repository::AgentsRepository,
     database::repositories::agents_db::AgentsDb,
     generators::usecases::generate::GenerateConfig,
+    generic::repositories::reloadable::Reloadable,
     services::{
         repositories::services_repository::ServicesRepository,
         usecases::{
@@ -112,6 +113,11 @@ async fn setup() -> (TempDir, Arc<dyn VarProvider>, AssignService) {
         .await
         .expect("Failed to ensure services");
 
+    services_repository
+        .reload(&config, Arc::new(PanicContext::new()))
+        .await
+        .expect("Failed to reload services");
+
     let reload = ReloadService::new();
 
     let generator_config_reg = Arc::new(InMemoryGeneratorConfigRepository::new());
@@ -136,7 +142,11 @@ async fn setup() -> (TempDir, Arc<dyn VarProvider>, AssignService) {
         services_db,
         regenerate.clone(),
         stop_service,
-        UpdateDependants::new(var_provider_registry, regenerate),
+        UpdateDependants::new(
+            var_provider_registry,
+            regenerate,
+            services_repository.clone(),
+        ),
     );
 
     let ip_var_provider = Arc::new(IpVarProvider::new(
@@ -202,19 +212,6 @@ async fn test_success_default() {
 async fn test_get_dependant_services_ok() {
     let (_tempdir, ip_var_provider, _assign) = setup().await;
 
-    let args = load_yaml(YAML_OK_DEFAULT);
-
-    ip_var_provider
-        .process(
-            args,
-            String::from("test_service"),
-            VarProviderContext {
-                user_context: Arc::new(PanicContext::new()),
-            },
-        )
-        .await
-        .expect("Failed to process OK ip var");
-
     let dependants = ip_var_provider
         .get_dependant_services(String::from("test_service"))
         .await
@@ -223,7 +220,7 @@ async fn test_get_dependant_services_ok() {
     assert_eq!(dependants.len(), 1);
     assert_eq!(
         dependants.get(&DependencyType::AgentChange),
-        Some(&String::from("test_service"))
+        Some(&String::from("test_service2"))
     );
 }
 

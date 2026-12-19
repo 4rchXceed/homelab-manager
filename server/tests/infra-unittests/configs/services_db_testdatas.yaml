@@ -1,4 +1,4 @@
-config:
+general:
   services_folder: "./services"
   database_file: "./test.db"
   net:

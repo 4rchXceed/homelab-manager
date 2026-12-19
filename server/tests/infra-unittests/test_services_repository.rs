@@ -135,7 +135,7 @@ async fn setup() -> (
         services_db,
         generate.clone(),
         stop_service,
-        UpdateDependants::new(var_proider_registry, generate),
+        UpdateDependants::new(var_proider_registry, generate, service_repo.clone()),
     );
 
     return (
@@ -203,7 +203,8 @@ async fn test_assign_to() {
 
     let sent_messages = test_agent.get_sent().await;
 
-    assert_eq!(sent_messages.len(), 1);
+    // 1 for the generation, 1 for the reload
+    assert_eq!(sent_messages.len(), 2);
 
     match sent_messages[0].clone() {
         ServerToAgentMsg::GenerateConfig {

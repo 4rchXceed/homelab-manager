@@ -5,12 +5,16 @@ use log::error;
 
 use crate::{
     interactions::repositories::user_context::UserContext,
-    services::usecases::regenerate::RegenerateService,
+    services::{
+        repositories::services_repository::ServicesRepository,
+        usecases::regenerate::RegenerateService,
+    },
     var_provider::repositories::var_provider_registry::VarProviderRegistry,
 };
 
 #[derive(Clone)]
 pub struct UpdateDependants {
+    services_repo: Arc<dyn ServicesRepository>,
     var_provider_registry: Arc<dyn VarProviderRegistry>,
     regenerate_service: RegenerateService,
 }
@@ -19,10 +23,12 @@ impl UpdateDependants {
     pub fn new(
         var_provider_registry: Arc<dyn VarProviderRegistry>,
         regenerate_service: RegenerateService,
+        services_repo: Arc<dyn ServicesRepository>,
     ) -> Self {
         return Self {
             var_provider_registry,
             regenerate_service,
+            services_repo,
         };
     }
 
@@ -48,18 +54,26 @@ impl UpdateDependants {
         }
 
         for service_id in dependant_services {
-            let result = self
-                .regenerate_service
-                .regenerate(service_id, user_context.clone())
+            let has_agent = self
+                .services_repo
+                .get_assigned_agent(service_id.clone())
                 .await
-                .map_err(|e| format!("Failed to regenerate service: {e}"));
+                .map_err(|e| format!("Failed to get assigned agent: {e}"))?;
 
-            if let Err(e) = result {
-                error!("Failed to regenerate service: {e}");
+            if has_agent.is_some() {
+                let result = self
+                    .regenerate_service
+                    .regenerate(service_id, user_context.clone())
+                    .await
+                    .map_err(|e| format!("Failed to regenerate service: {e}"));
 
-                user_context
-                    .error_print(&format!("Failed to regenerate service: {e} !!"))
-                    .await;
+                if let Err(e) = result {
+                    error!("Failed to regenerate service: {e}");
+
+                    user_context
+                        .error_print(&format!("Failed to regenerate service: {e} !!"))
+                        .await;
+                }
             }
         }
 

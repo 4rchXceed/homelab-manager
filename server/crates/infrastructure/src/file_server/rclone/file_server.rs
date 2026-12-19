@@ -2,7 +2,7 @@ use std::{path::Path, sync::Arc, time::Duration};
 
 use application::file_server::repositories::file_server::FileServerProvider;
 use async_trait::async_trait;
-use config::generic::{
+use config::general::{
     config::GeneralConfig, fileserver_auth::FileServerAuthConfig, net::NetConfig,
 };
 use consts::DEFAULT_FILE_SERVER_LOCAL_PORT;

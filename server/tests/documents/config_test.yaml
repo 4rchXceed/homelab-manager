@@ -1,4 +1,4 @@
-config:
+general:
   services_folder: "./services"
   database_file: "./test.db"
   net:
@@ -38,7 +38,6 @@ generators:
     string: "PORT_REPLACE"
 services:
   service_id:
-    description: XYZ
     datas:
       - ./path/to/some/data
     backups:
@@ -74,7 +73,6 @@ services:
                 id: port
 agents:
   - id: main
-    description: XYZ
     ip: 192.168.1.250
     api_key: super-secret-api-key
     storages:

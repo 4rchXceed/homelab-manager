@@ -7,7 +7,6 @@ use crate::{agent::storage_config::StorageConfig, errors::ConfigError};
 #[derive(Debug, Clone)]
 pub struct AgentConfig {
     pub id: String,
-    pub description: String,
     pub ip: IpAddr,
     pub api_key: String,
     pub storages: HashMap<String, StorageConfig>,
@@ -18,11 +17,6 @@ impl AgentConfig {
         let id = yaml["id"]
             .as_str()
             .ok_or(ConfigError::AgentIdMissing)?
-            .to_string();
-
-        let description = yaml["description"]
-            .as_str()
-            .unwrap_or("No description provided")
             .to_string();
 
         let ip_str = yaml["ip"]
@@ -53,7 +47,6 @@ impl AgentConfig {
 
         return Ok(Self {
             id: id,
-            description: description,
             ip: ip,
             api_key: api_key,
             storages: storages,

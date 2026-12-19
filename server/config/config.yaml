@@ -1,4 +1,5 @@
-config:
+$schema: "../../docs/schema.yaml"
+general:
   services_folder: "./services"
   database_file: "./test.db"
   net:
@@ -30,7 +31,7 @@ generators:
       - python3 -m http.server 8000 &
       - sleep 1
       - curl -s http://localhost:8000
-    based_on_sample: true
+    based_on_sample: false
     timeout: 50s
   set_password:
     base: replace
@@ -53,9 +54,8 @@ services:
         generators:
           - name: set_port_other
             args:
-              - type: user_var
-                name: "Enter the port"
-                id: port
+              - type: string
+                value: "8081"
   service_id:
     datas:
       - ./path/to/some/data # TODO
@@ -70,7 +70,7 @@ services:
       - docker compose stop
     stop_timeout: 5s
     config_files:
-      - path: .env
+      - path: /dev/null
         reload_cmd:
           - docker compose restart
           - echo "Config updated!!" >> ./config_update.log
@@ -84,6 +84,8 @@ services:
                 name: "Here's a name"
                 id: nametest
                 default_value: "Default value"
+      - path: .env
+        generators:
           - name: set_password
             args:
               - type: user_var
@@ -102,9 +104,9 @@ services:
                 # You can set to false to avoid circular dependencies.
                 required: false
                 default_ip: "127.0.0.1"
+
 agents:
   - id: main
-    description: XYZ
     ip: 192.168.1.250
     api_key: super-secret-api-key
     storages: # TODO

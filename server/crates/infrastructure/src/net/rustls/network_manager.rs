@@ -6,7 +6,7 @@ use application::{
     net::repositories::{agent_connection::AgentConnection, net_manager::NetworkManager},
 };
 use async_trait::async_trait;
-use config::generic::config::GeneralConfig;
+use config::general::config::GeneralConfig;
 use domain::agent::protocol::message::{AgentToServerMsg, ServerToAgentMsg};
 use tokio::{
     net::{TcpListener, TcpStream},

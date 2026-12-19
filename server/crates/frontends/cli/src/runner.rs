@@ -4,7 +4,7 @@ use application::{
     commands::repositories::commands_manager::CommandsManager,
     interactions::repositories::user_context::UserContext,
 };
-use config::generic::config::GeneralConfig;
+use config::general::config::GeneralConfig;
 use interprocess::local_socket::{GenericFilePath, ListenerOptions, tokio::prelude::*};
 use log::{error, info};
 use tokio::{

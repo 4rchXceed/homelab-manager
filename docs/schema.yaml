@@ -1,0 +1,428 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+$title: "Homelab-Manager schema"
+description: "This schema defines the structure of a homelab-manager server configuration file."
+
+definitions:
+  timevalue:
+    type: string
+    pattern: "^([0-9]+(mo|[smhdwy]))+$"
+    description: "A time value represented as a string with a numeric value followed by a unit (s for seconds, m for minutes, h for hours, d for days, w for weeks, mo for months, y for years). Can be stacked. Example: 10s, 5m3s, 2h10m5s, 1d, 3w, 6mo, 1y6mo2d15h30m10s"
+
+  sizevalue:
+    type: string
+    pattern: "^[0-9]+([kK][bB]|[mM][bB]|[gG][bB]|[tT][bB]|[bB])$"
+    description: "A data size value represented as a string with a numeric value followed by a unit. Cannot be stacked. Case insensitive. Examples: 2GB, 512mb, 100KB, 1024B"
+
+additionalProperties: false
+type: object
+properties:
+  $schema:
+    type: string
+    description: "The yaml schema"
+
+  general:
+    type: object
+    description: "General configuration, example: database, ports, etc. Cannot be hot-reloaded."
+    additionalProperties: false
+    properties:
+      services_folder:
+        type: string
+        description: "Path to the folder containing the services configurations (example: docker-compose.yaml, ...). Try to avoid './'. Default: services"
+
+      database_file:
+        type: string
+        description: "Path to the SQLite [Turso to be exact] database file. Default: database.db"
+
+      net:
+        additionalProperties: false
+        type: object
+        description: "Network configuration for the homelab-manager server."
+        properties:
+          server_port:
+            type: integer
+            description: "Port for the agent-server communication. Binds to SERVER_PORT on the agent. Default: 4398"
+            minimum: 1
+            maximum: 65535
+
+          file_server_port:
+            type: integer
+            description: "Port for the file server (that will transmit the services_folder folder). Binds to FILE_SERVER_PORT on the agent. Default: 4399"
+            minimum: 1
+            maximum: 65535
+
+          backup_transfer_port:
+            type: integer
+            description: "Port for high-speed backup transfers. Binds to BACKUP_SERVER_PORT on the agent. Default: 4397"
+            minimum: 1
+            maximum: 65535
+
+          binds:
+            type: array
+            description: "List of IP addresses where *the agents will access*. Example: if you run your server on 192.168.1.150 and you have a reverse proxy between 192.168.1.150 and server.webdash.dev for abroad agents to connect to, you will put server.webdash.dev . Required"
+            items:
+              type: string
+              format: ipv4
+
+          cert_dir:
+            type: string
+            description: "Path to the folder containing (or that will contain) the generated TLS certificates for the server. Default: certs"
+
+        required:
+          - binds
+
+      cli_socket_path:
+        type: string
+        description: "Path to the Unix socket (or Windows named pipe) used for CLI communication with the server. On Windows use `\\\\.\\pipe\\homelab-manager.sock`. Default: /tmp/homelab-manager.sock"
+
+      startup_timeout:
+        description: "TODO: Change the way the server starts up to be more robust and remove this timeout."
+        $ref: "#/definitions/timevalue"
+
+      keepalive_interval:
+        description: "Interval between keepalive messages sent to agents. Default: 5s"
+        $ref: "#/definitions/timevalue"
+
+      file_server_auth:
+        additionalProperties: false
+        type: object
+        description: "Authentication credentials for the file server. Required"
+        properties:
+          username:
+            type: string
+            description: "Username for file server authentication."
+
+          password:
+            type: string
+            description: "Password for file server authentication."
+
+        required:
+          - username
+          - password
+
+      backup_check_interval:
+        description: "TODO: Make a better system"
+        $ref: "#/definitions/timevalue"
+
+      log_level:
+        type: string
+        description: "Log level for the server. Default: info. Possible values: error, warn, info, debug, trace"
+        enum:
+          - error
+          - warn
+          - info
+          - debug
+          - trace
+
+    required:
+      - net
+      - file_server_auth
+
+  generators:
+    type: object
+    description: "Generators configuration."
+    additionalProperties:
+      additionalProperties: false
+      type: object
+      properties:
+        base:
+          type: string
+          description: "The base type of the generator. Can be 'bash' or 'replace'."
+          enum:
+            - bash
+            - replace
+
+        based_on_sample:
+          description: "Indicates whether the generator is based on a sample file. Default: false"
+          type: boolean
+
+        timeout:
+          description: "The maximum time that the generator can take before marking the operation as failed"
+          $ref: "#/definitions/timevalue"
+
+        base_image:
+          description: "The base image to use for the generator. Only applicable for 'bash' generators."
+          type: string
+
+        install_dependencies:
+          description: "A list of commands to install dependencies for the generator. Only applicable for 'bash' generators."
+          type: array
+          items:
+            type: string
+
+        commands:
+          description: "A list of commands to execute for the generator. If one fail, the whole operation failes. Only applicable for 'bash' generators."
+          type: array
+          items:
+            type: string
+
+        string:
+          description: "The string to replace in the generator. Only applicable for 'replace' generators."
+          type: string
+
+      required:
+        - base
+
+      allOf:
+        - if:
+            properties:
+              base:
+                const: bash
+
+            required:
+              - base
+
+          then:
+            required:
+              - commands
+
+        - if:
+            properties:
+              base:
+                const: replace
+
+            required:
+              - base
+
+          then:
+            required:
+              - string
+  services:
+    type: object
+    description: "Services configuration. Contains the services configurations homelab-manager server. Can be hot-reloaded."
+
+    additionalProperties:
+      additionalProperties: false
+      type: object
+      properties:
+        datas:
+          type: array
+          items:
+            type: string
+          description: "Declares which files / folders are data. Used for backups / sync"
+
+        backups:
+          description: "Declares the backups with their types and timings"
+          type: array
+          items:
+            additionalProperties: false
+            type: object
+            description: "A backup configuration"
+            properties:
+              id:
+                type: string
+                description: "Unique identifier for the backup"
+
+              type:
+                type: string
+                description: "The backup type (full / incremental)"
+                enum:
+                  - full
+                  - incremental
+
+              max_size:
+                description: "Max size of ALL backups before deleting the oldest ones"
+                $ref: "#/definitions/sizevalue"
+
+              max_age:
+                description: "Max age of a single backup before getting deleted"
+                $ref: "#/definitions/timevalue"
+
+              schedule:
+                description: "How often a backup is done. Example 1d for every day"
+                $ref: "#/definitions/timevalue"
+
+              no_backup_on_creation:
+                type: boolean
+                description: "Do not do an initial backup when creating the backup for the first time, but wait for schedule time instead. Default: false"
+
+            required:
+              - id
+              - type
+              - max_size
+              - max_age
+              - schedule
+
+        stop_cmd:
+          type: array
+          description: "A list of commands to stop your service. Default: docker compose stop"
+
+        stop_timeout:
+          type: string
+          description: "The maximum time that the commands in stop_cmd can take before marking the operation as failed"
+          $ref: "#/definitions/timevalue"
+
+        config_files:
+          type: array
+          description: "A list of config files (or operations) to configure your service"
+          items:
+            additionalProperties: false
+            type: object
+            description: "A config files that will be generated / modified through generators"
+            properties:
+              path:
+                type: string
+                description: "The path to the file you want to generate (if you don't have one, just put /dev/null, or the equivalent on Windows)"
+
+              reload_cmd:
+                type: array
+                items:
+                  type: string
+                description: "A list of command to reload your service when this specific config file is reloaded. Default: docker compose restart"
+
+              reload_timeout:
+                type: string
+                description: "The maximum time that the commands in reload_cmd can take before marking the operation as failed"
+                $ref: "#/definitions/timevalue"
+
+              generators:
+                type: array
+                description: "The actual generators"
+                items:
+                  additionalProperties: false
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                      description: "The name of the generator declared in the 'generators' config"
+
+                    args:
+                      type: array
+                      description: "The generator arguments. Please refer to each generator's documentation"
+                      items:
+                        additionalProperties: false
+                        type: object
+                        properties:
+                          type:
+                            type: string
+                            description: "The type of the variable. Can be either user_var, string or ip_var"
+                            enum:
+                              - user_var
+                              - string
+                              - ip_var
+
+                          value:
+                            type: string
+                            description: "The constant value. Only for 'string' var type"
+
+                          name:
+                            type: string
+                            description: "The prompt that will be shown to the user when asked to enter the variable's value. Only for 'user_var' var type"
+
+                          id:
+                            type: string
+                            description: "The user var id, other user vars with the same id will have the same value. Only for 'user_var' var type"
+
+                          default_value:
+                            type: string
+                            description: "Assigns a default value to a user var, making the requirement for human intervention optional. Only for 'user_var' var type"
+
+                          get:
+                            type: string
+                            description: "The name of the service to get the ip of its host agent. Only for 'ip_var' var type"
+
+                          required:
+                            type: boolean
+                            description: "Required => true by default: will raise an error if the target (get:) service has no assigned agent. You can set to false to avoid circular dependencies. Only for 'ip_var' var type"
+
+                          default_ip:
+                            type: string
+                            format: ipv4
+                            description: "The default ip when the target (get:) service has no assigned agent. Required is 'required: false'. Only for 'ip_var' var type"
+
+                        allOf:
+                          - if:
+                              properties:
+                                required:
+                                  const: false
+                              required:
+                                - required
+
+                            then:
+                                 required:
+                                   - default_ip
+
+                          - if:
+                              properties:
+                                type:
+                                  const: string
+
+                            then:
+                                 required:
+                                   - value
+
+                          - if:
+                              properties:
+                                type:
+                                  const: user_var
+
+                            then:
+                                 required:
+                                   - id
+                                   - name
+
+                          - if:
+                              properties:
+                                type:
+                                  const: ip_var
+
+                            then:
+                                 required:
+                                   - get
+
+                        required:
+                          - type
+
+            required:
+              - path
+              - generators
+
+  agents:
+    type: array
+    description: "Agents configuration. Contains a list of agents that can connect to the homelab-manager server. An agent is equal to a server that will host services Some part of it can be hot-reloaded."
+    items:
+      additionalProperties: false
+      type: object
+      description: "An agent (aka server). Adding / removing agents isn't hot-reloadable"
+      properties:
+        id:
+          type: string
+          description: "The agent's id (identifier). Must be unique, cannot be hot-reloaded"
+
+        ip:
+          type: string
+          description: "The agent's ip / address. Used for ip_var generator"
+
+        api_key:
+          type: string
+          description: "The agent's \"password\": whoever has this can connect to the server and impersonate the agent. TODO: make this in a file instead"
+
+        storages:
+          type: object
+          description: "A list of 'buckets' where datas (backups, sync, ...) can be put (volume-id: ...)"
+          additionalProperties:
+            type: object
+            description: "A bucket where datas (backups, sync, ...) can be put"
+            additionalProperties: false
+            properties:
+              path:
+                type: string
+                description: "The path of the bucket, can be any path. Required"
+
+              fallback:
+                type: string
+                description: "If path isn't available, use this volume instead"
+
+              do_not_create:
+                type: boolean
+                description: "Do not create the volume if it doesn't exist, and mark it as 'failure' then use fallback. This is useful for external drives. Default: false"
+
+            required:
+              - path
+
+      required:
+        - id
+        - ip
+        - api_key
+
+required:
+  - general

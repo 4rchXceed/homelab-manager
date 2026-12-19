@@ -6,3 +6,4 @@ src.old
 /services/
 db/
 /src/main.old.rs
+database.db

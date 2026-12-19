@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use config::{
-    config::Config, generator::config::GeneratorBaseConfig, generic::config::GeneralConfig,
+    config::Config, general::config::GeneralConfig, generator::config::GeneratorBaseConfig,
     service::config_file::config::ConfigFileConfig,
 };
 use domain::config::compare_result::ConfigCompareResult;

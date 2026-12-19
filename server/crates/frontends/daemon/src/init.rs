@@ -32,7 +32,7 @@ use application::{
     },
 };
 use clap::Parser;
-use config::{config::Config, generic::config::LogLevel, loader::ConfigLoader};
+use config::{config::Config, general::config::LogLevel, loader::ConfigLoader};
 use infrastructure::{
     agent::inmemory::agent_repository::InMemoryAgentsRepository,
     commands::{
@@ -155,6 +155,9 @@ pub async fn repos_init(
 > {
     let mut reloadables: Vec<Arc<dyn Reloadable>> = Vec::new();
 
+    let generator_config_repo = Arc::new(InMemoryGeneratorConfigRepository::new());
+    reloadables.push(generator_config_repo.clone());
+
     let agent_repo = Arc::new(InMemoryAgentsRepository::new(
         agents_db.clone(),
         config.agents_config.clone(),
@@ -177,9 +180,6 @@ pub async fn repos_init(
         .ensure_services(config.services_config.clone())
         .await
         .map_err(|e| DaemonStartupError::FailedToEnsureServices(e.to_string()))?;
-
-    let generator_config_repo = Arc::new(InMemoryGeneratorConfigRepository::new());
-    reloadables.push(generator_config_repo.clone());
 
     if !is_reloading_mode().await {
         generator_config_repo
@@ -272,6 +272,7 @@ pub fn usecases_init(
     let update_dependants_usecase = UpdateDependants::new(
         var_provider_registry.clone(),
         regenerate_service_usecase.clone(),
+        services_repo.clone(),
     );
 
     let assign_usecase = Arc::new(AssignService::new(

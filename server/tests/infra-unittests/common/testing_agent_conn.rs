@@ -51,6 +51,11 @@ impl AgentConnection for TestingAgentConnection {
         message: ServerToAgentMsg,
         _timeout: Duration,
     ) -> Result<AgentToServerMsg, String> {
+        println!(
+            "TestingAgentConnection::send_pingpong() called with message: {:?}",
+            message
+        );
+
         self.sent_list.write().await.push(message.clone());
 
         match message {

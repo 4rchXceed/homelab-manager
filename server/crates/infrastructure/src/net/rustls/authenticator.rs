@@ -1,11 +1,12 @@
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use application::agent::repositories::agents_repository::AgentsRepository;
 use domain::agent::agent::Agent;
-use log::trace;
+use log::{trace, warn};
 use tokio::{
     io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt},
     net::TcpStream,
+    time::sleep,
 };
 use tokio_rustls::server::TlsStream;
 
@@ -38,6 +39,26 @@ impl TlsAgentAuthenticator {
             .to_string();
 
         trace!("Looking for agent with ID: {agent_id}");
+
+        let mut warning_sent = false;
+
+        loop {
+            let agent_net = self.agent_repo.get_agent_net(agent_id.clone()).await;
+
+            // If the agent is already connected, we wait for it to disconnect (keepalive fail) before proceeding with the authentication
+            if let Some(_) = agent_net {
+                if !warning_sent {
+                    warn!(
+                        "Agent with ID: {agent_id} is already connected. Waiting for it to disconnect..."
+                    );
+                    warning_sent = true;
+                }
+
+                sleep(Duration::from_millis(100)).await;
+            } else {
+                break;
+            }
+        }
 
         let agent = self
             .agent_repo

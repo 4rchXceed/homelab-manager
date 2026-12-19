@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use config::generic::net::NetConfig;
+use config::general::net::NetConfig;
 use http_body_util::{BodyExt, Empty, Full};
 use hyper::{Request, Response, body::Bytes, server::conn::http1, service::service_fn};
 use hyper_util::rt::TokioIo;
