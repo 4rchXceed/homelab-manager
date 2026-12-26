@@ -15,6 +15,7 @@ use tokio::sync::RwLock;
 pub struct InMemoryCommandsManager {
     commands_map: Arc<RwLock<HashMap<String, Arc<dyn Command>>>>,
     get_config_path: fn() -> String,
+    get_env_path: fn() -> String,
     config_reloader: Arc<ConfigReloader>,
     assign_service: Arc<AssignService>,
     unassign_service: Arc<UnassignService>,
@@ -23,6 +24,7 @@ pub struct InMemoryCommandsManager {
 impl InMemoryCommandsManager {
     pub fn new(
         get_config_path: fn() -> String,
+        get_env_path: fn() -> String,
         config_reloader: Arc<ConfigReloader>,
         assign_service: Arc<AssignService>,
         unassign_service: Arc<UnassignService>,
@@ -30,6 +32,7 @@ impl InMemoryCommandsManager {
         Self {
             commands_map: Arc::new(RwLock::new(HashMap::new())),
             get_config_path,
+            get_env_path,
             config_reloader,
             assign_service,
             unassign_service,
@@ -104,6 +107,7 @@ impl CommandsManager for InMemoryCommandsManager {
                         config_reloader: self.config_reloader.clone(),
                         service_assign: self.assign_service.clone(),
                         service_unassign: self.unassign_service.clone(),
+                        get_env_path: self.get_env_path,
                     };
 
                     let result = command.execute(&context, args.to_vec()).await;

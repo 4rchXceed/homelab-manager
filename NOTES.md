@@ -7,7 +7,8 @@
 - [x] TODO: Load database's config from .yaml but load the actual config from a snapshot in the database that can be updated with config:reload:
   - On first start, load the generic config from .yaml and load an empty config to the database. Then, when the user updates the config, update the database and reload it from there.
 - [x] TODO: Implement service deps for reloading (ip vars)
-- [ ] TODO: Make the api key in a "secret" file (instead of directly in the config)
+- [x] TODO: Make the api key in a "secret" file (instead of directly in the config): implementation of _env and _import directives in the config.yaml
+- [ ] MAYBE: Remove the need to have a syntaxly valid config.yaml on startup, and only check it when the user tries to reload the config
 ## Bugs
 - [x] If you modify the generators & a service, this service will be reloaded 2 times: the Vec in the reloader needs to have only unique elements
 - [x] Put the agent on hold if an old keepalive of that same agent is still running (to avoid multiple agents running at the same time)

@@ -1,0 +1,10 @@
+properties:
+  _import:
+    type: string
+    description: Path to an special YAML file.
+  _env:
+    type: string
+    description: Name of an environment variable. The value of the variable will be used as the value for this property (only string).
+  $schema:
+    type: string
+    description: Path to a JSON/YAML schema file.

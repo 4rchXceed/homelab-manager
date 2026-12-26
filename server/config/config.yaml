@@ -1,4 +1,4 @@
-$schema: "../../docs/schema.yaml"
+$schema: "../../docs/schema/main.yaml"
 general:
   services_folder: "./services"
   database_file: "./test.db"
@@ -16,7 +16,8 @@ general:
   keepalive_interval: 10s
   file_server_auth:
     username: admin
-    password: pass
+    password:
+      _env: FILE_SERVER_PASSWORD
   backup_check_interval: 1s # TODO / TO IMPROVE THE WAY THIS IS HANDLED
   log_level: info
 
@@ -48,14 +49,7 @@ generators:
 
 services:
   other_subservice:
-    config_files:
-      - path: docker-compose.yaml
-        reload_timeout: 20s
-        generators:
-          - name: set_port_other
-            args:
-              - type: string
-                value: "8081"
+    _import: other_subservice.yaml
   service_id:
     datas:
       - ./path/to/some/data # TODO
@@ -108,7 +102,8 @@ services:
 agents:
   - id: main
     ip: 192.168.1.250
-    api_key: super-secret-api-key
+    api_key:
+      _env: AGENT_MAIN_API_KEY
     storages: # TODO
       default: # TODO
         path: ./storage01 # TODO

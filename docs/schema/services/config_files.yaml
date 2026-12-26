@@ -1,0 +1,29 @@
+unevaluatedProperties: false
+type: object
+allOf:
+  - $ref: "../values/special.yaml"
+description: "A config files that will be generated / modified through generators"
+properties:
+  path:
+    $ref: "../values/string_or_special.yaml"
+    description: "The path to the file you want to generate (if you don't have one, just put /dev/null, or the equivalent on Windows)"
+
+  reload_cmd:
+    $ref: "../values/array_or_special.yaml"
+    items:
+      $ref: "../values/string_or_special.yaml"
+    description: "A list of command to reload your service when this specific config file is reloaded. Default: docker compose restart"
+
+  reload_timeout:
+    description: "The maximum time that the commands in reload_cmd can take before marking the operation as failed"
+    $ref: "../values/timevalue.yaml"
+
+  generators:
+    $ref: "../values/array_or_special.yaml"
+    description: "The actual generators"
+    items:
+      $ref: "./generator.yaml"
+
+required:
+  - path
+  - generators

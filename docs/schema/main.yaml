@@ -1,0 +1,58 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+$title: "Homelab-Manager schema"
+description: "This schema defines the structure of a homelab-manager server configuration file."
+
+definitions:
+  timevalue:
+    $ref: "./values/timevalue.yaml"
+
+  sizevalue:
+    $ref: "./values/sizevalue.yaml"
+
+  special:
+    $ref: "./values/special.yaml"
+
+  string_or_special:
+    $ref: "./values/string_or_special.yaml"
+
+  number_or_special:
+    $ref: "./values/number_or_special.yaml"
+
+  integer_or_special:
+    $ref: "./values/integer_or_special.yaml"
+
+  boolean_or_special:
+    $ref: "./values/boolean_or_special.yaml"
+
+  null_or_special:
+    $ref: "./values/null_or_special.yaml"
+
+  array_or_special:
+    $ref: "./values/array_or_special.yaml"
+
+unevaluatedProperties: false
+type: object
+allOf:
+  - $ref: "./values/special.yaml"
+properties:
+  $schema:
+    type: string
+    description: "The yaml schema"
+
+  general:
+    $ref: "./general.yaml"
+
+  generators:
+    $ref: "./generators.yaml"
+
+  services:
+    $ref: "./services.yaml"
+
+  agents:
+    $ref: "./values/array_or_special.yaml"
+    description: "Agents configuration. Contains a list of agents that can connect to the homelab-manager server. An agent is equal to a server that will host services Some part of it can be hot-reloaded."
+    items:
+      $ref: "./agent.yaml"
+
+required:
+  - general

@@ -1,0 +1,19 @@
+unevaluatedProperties: false
+type: object
+
+allOf:
+  - $ref: "../values/special.yaml"
+
+description: "Authentication credentials for the file server. Required"
+properties:
+  username:
+    $ref: "../values/string_or_special.yaml"
+    description: "Username for file server authentication."
+
+  password:
+    $ref: "../values/string_or_special.yaml"
+    description: "Password for file server authentication."
+
+required:
+  - username
+  - password

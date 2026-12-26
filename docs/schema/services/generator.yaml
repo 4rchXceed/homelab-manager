@@ -1,0 +1,14 @@
+unevaluatedProperties: false
+type: object
+allOf:
+  - $ref: "../values/special.yaml"
+properties:
+  name:
+    $ref: "../values/string_or_special.yaml"
+    description: "The name of the generator declared in the 'generators' config"
+
+  args:
+    $ref: "../values/array_or_special.yaml"
+    description: "The generator arguments. Please refer to each generator's documentation"
+    items:
+      $ref: "./generators/args.yaml"

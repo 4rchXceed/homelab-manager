@@ -1,12 +1,50 @@
 use std::path::Path;
 
-use consts::{DAEMON_MODE_FILE_PATH, DEFAULT_CONFIG_FILE_PATH};
+use consts::{DAEMON_MODE_FILE_PATH, DEFAULT_CONFIG_FILE_PATH, DEFAULT_ENV_FILE_PATH};
 use tokio::sync::OnceCell;
 
 use crate::cli_args::{DaemonCliArgs, DaemonRunMode};
 
 static MODE: OnceCell<DaemonRunMode> = OnceCell::const_new();
 static CONFIG_PATH: OnceCell<String> = OnceCell::const_new();
+static ENV_PATH: OnceCell<String> = OnceCell::const_new();
+
+fn set_env_path(args: &DaemonCliArgs) {
+    let config_path = get_config_path().clone();
+
+    let mut env_path = Path::new(&config_path)
+        .parent()
+        .unwrap_or(Path::new("."))
+        .join(".env")
+        .to_string_lossy()
+        .to_string();
+
+    let env = std::env::var("HOMELAB_MANAGER_ENV_PATH");
+
+    if let Ok(env_env_path) = env {
+        env_path = env_env_path;
+    }
+
+    if let Some(env_path_arg) = &args.env_file {
+        env_path = env_path_arg.clone();
+    }
+
+    let set_result = ENV_PATH.set(env_path);
+
+    if let Err(_) = set_result {
+        eprintln!("Failed to set env path");
+    }
+}
+
+pub fn get_env_path() -> String {
+    let env_path = ENV_PATH.get();
+
+    if let Some(env_path) = env_path {
+        return env_path.clone();
+    }
+
+    return String::from(DEFAULT_ENV_FILE_PATH);
+}
 
 fn set_config_path(args: &DaemonCliArgs) {
     let mut config_path = args.config_path.clone();
@@ -108,4 +146,6 @@ pub async fn is_reloading_mode() -> bool {
 pub fn set_params(args: &DaemonCliArgs) {
     set_mode(args);
     set_config_path(args);
+    // AFTER set_config_path
+    set_env_path(args);
 }

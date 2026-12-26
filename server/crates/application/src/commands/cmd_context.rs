@@ -13,4 +13,5 @@ pub struct CmdContext {
     pub service_unassign: Arc<UnassignService>,
     // This can depend on the frontend
     pub get_config_path: fn() -> String,
+    pub get_env_path: fn() -> String,
 }

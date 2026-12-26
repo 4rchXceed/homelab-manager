@@ -2,6 +2,7 @@ use std::time::Duration;
 
 pub const TEMP_DIR_PREFIX: &str = "homelab-manager-";
 pub const DEFAULT_CONFIG_FILE_PATH: &str = "./config/config.yaml";
+pub const DEFAULT_ENV_FILE_PATH: &str = "./config/.env";
 pub const DEFAULT_SERVICES_FOLDER: &str = "services";
 pub const DEFAULT_DATABASE_FILE_PATH: &str = "database.db";
 pub const DEFAULT_UNIX_SOCKET_PATH: &str = "/tmp/homelab-manager.sock";

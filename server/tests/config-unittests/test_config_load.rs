@@ -13,7 +13,7 @@ fn test_load_config() {
     std::fs::write(&config_file_path, CONFIG_SAMPLE)
         .expect("Failed to write config sample to temp file");
 
-    let config_loader = ConfigLoader::with_path(config_file_path);
+    let config_loader = ConfigLoader::with_path(config_file_path, format!("{}/.env", tmp_path));
     let config_result = config_loader
         .load()
         .map_err(|e| e.to_string())

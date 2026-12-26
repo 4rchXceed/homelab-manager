@@ -1,0 +1,6 @@
+type: object
+allOf:
+  - $ref: "../values/special.yaml"
+description: "A list of 'buckets' where datas (backups, sync, ...) can be put (volume-id: ...)"
+additionalProperties:
+  $ref: "./storage.yaml"

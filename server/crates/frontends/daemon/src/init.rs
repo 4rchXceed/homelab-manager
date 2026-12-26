@@ -70,7 +70,7 @@ use crate::{
     cli_args::DaemonCliArgs,
     contexts::startup_user_context::StartupUserContext,
     errors::DaemonStartupError,
-    utils::run_params::{get_config_path, is_reloading_mode, set_params},
+    utils::run_params::{get_config_path, get_env_path, is_reloading_mode, set_params},
 };
 
 pub fn pre_init() -> Result<((Config, String), Arc<StartupUserContext>), DaemonStartupError> {
@@ -80,9 +80,11 @@ pub fn pre_init() -> Result<((Config, String), Arc<StartupUserContext>), DaemonS
 
     let config_path = get_config_path();
 
+    let env_path = get_env_path();
+
     init_app().map_err(|e| DaemonStartupError::FailedToInitializeDependencies(e.to_string()))?;
 
-    let (config, config_raw) = ConfigLoader::with_path(config_path)
+    let (config, config_raw) = ConfigLoader::with_path(config_path, env_path)
         .load()
         .map_err(|e| DaemonStartupError::FailedToLoadConfig(e))?;
 
@@ -340,6 +342,7 @@ pub async fn commands_init(
 ) -> Arc<InMemoryCommandsManager> {
     let commands_manager = Arc::new(InMemoryCommandsManager::new(
         get_config_path,
+        get_env_path,
         reloader.clone(),
         assign_usecase.clone(),
         unassign_usecase.clone(),

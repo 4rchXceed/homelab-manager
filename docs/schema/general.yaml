@@ -1,0 +1,53 @@
+type: object
+allOf:
+  - $ref: "./values/special.yaml"
+
+description: "General configuration, example: database, ports, etc. Cannot be hot-reloaded."
+
+unevaluatedProperties: false
+
+properties:
+  services_folder:
+    $ref: "./values/string_or_special.yaml"
+    description: "Path to the folder containing the services configurations (example: docker-compose.yaml, ...). Try to avoid './'. Default: services"
+
+  database_file:
+    $ref: "./values/string_or_special.yaml"
+    description: "Path to the SQLite [Turso to be exact] database file. Default: database.db"
+
+  net:
+    $ref: "./general/net.yaml"
+
+  cli_socket_path:
+    $ref: "./values/string_or_special.yaml"
+    description: "Path to the Unix socket (or Windows named pipe) used for CLI communication with the server. On Windows use `\\\\.\\pipe\\homelab-manager.sock`. Default: /tmp/homelab-manager.sock"
+
+  startup_timeout:
+    description: "TODO: Change the way the server starts up to be more robust and remove this timeout."
+    $ref: "./values/timevalue.yaml"
+
+  keepalive_interval:
+    description: "Interval between keepalive messages sent to agents. Default: 5s"
+    $ref: "./values/timevalue.yaml"
+
+  file_server_auth:
+    $ref: "./general/file_server_auth.yaml"
+
+
+  backup_check_interval:
+    description: "TODO: Make a better system"
+    $ref: "./values/timevalue.yaml"
+
+  log_level:
+    $ref: "./values/string_or_special.yaml"
+    description: "Log level for the server. Default: info. Possible values: error, warn, info, debug, trace"
+    enum:
+      - error
+      - warn
+      - info
+      - debug
+      - trace
+
+required:
+  - net
+  - file_server_auth

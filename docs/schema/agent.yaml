@@ -1,0 +1,25 @@
+unevaluatedProperties: false
+type: object
+allOf:
+  - $ref: "./values/special.yaml"
+description: "An agent (aka server). Adding / removing agents isn't hot-reloadable"
+properties:
+  id:
+    $ref: "./values/string_or_special.yaml"
+    description: "The agent's id (identifier). Must be unique, cannot be hot-reloaded"
+
+  ip:
+    $ref: "./values/string_or_special.yaml"
+    description: "The agent's ip / address. Used for ip_var generator"
+
+  api_key:
+    $ref: "./values/string_or_special.yaml"
+    description: "The agent's \"password\": whoever has this can connect to the server and impersonate the agent. TODO: make this in a file instead"
+
+  storages:
+    $ref: "./agents/storages.yaml"
+
+required:
+  - id
+  - ip
+  - api_key

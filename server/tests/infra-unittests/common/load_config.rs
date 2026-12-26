@@ -16,7 +16,10 @@ pub fn load_config(config_text: &str) -> Config {
         .expect("Failed to write config");
     cfg_file.flush().expect("Failed to flush");
 
-    let loader = ConfigLoader::with_path(cfg_path_str);
+    let loader = ConfigLoader::with_path(
+        cfg_path_str,
+        format!("{}/.env", tempdir.path().to_string_lossy()),
+    );
 
     let config = loader
         .load()

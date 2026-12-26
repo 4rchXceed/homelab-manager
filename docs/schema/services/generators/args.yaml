@@ -1,0 +1,83 @@
+unevaluatedProperties: false
+type: object
+properties:
+  type:
+    $ref: "../../values/string_or_special.yaml"
+    description: "The type of the variable. Can be either user_var, string or ip_var"
+    enum:
+      - user_var
+      - string
+      - ip_var
+
+  value:
+    $ref: "../../values/string_or_special.yaml"
+    description: "The constant value. Only for 'string' var type"
+
+  name:
+    $ref: "../../values/string_or_special.yaml"
+    description: "The prompt that will be shown to the user when asked to enter the variable's value. Only for 'user_var' var type"
+
+  id:
+    $ref: "../../values/string_or_special.yaml"
+    description: "The user var id, other user vars with the same id will have the same value. Only for 'user_var' var type"
+
+  default_value:
+    $ref: "../../values/string_or_special.yaml"
+    description: "Assigns a default value to a user var, making the requirement for human intervention optional. Only for 'user_var' var type"
+
+  get:
+    $ref: "../../values/string_or_special.yaml"
+    description: "The name of the service to get the ip of its host agent. Only for 'ip_var' var type"
+
+  required:
+    type: boolean
+    description: "Required => true by default: will raise an error if the target (get:) service has no assigned agent. You can set to false to avoid circular dependencies. Only for 'ip_var' var type"
+
+  default_ip:
+    $ref: "../../values/string_or_special.yaml"
+    format: ipv4
+    description: "The default ip when the target (get:) service has no assigned agent. Required is 'required: false'. Only for 'ip_var' var type"
+
+allOf:
+  - $ref: "../../values/special.yaml"
+  - if:
+      properties:
+        required:
+          const: false
+      required:
+        - required
+
+    then:
+          required:
+            - default_ip
+
+  - if:
+      properties:
+        type:
+          const: string
+
+    then:
+          required:
+            - value
+
+  - if:
+      properties:
+        type:
+          const: user_var
+
+    then:
+          required:
+            - id
+            - name
+
+  - if:
+      properties:
+        type:
+          const: ip_var
+
+    then:
+          required:
+            - get
+
+required:
+  - type

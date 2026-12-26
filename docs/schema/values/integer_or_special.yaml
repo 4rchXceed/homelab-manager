@@ -1,0 +1,3 @@
+anyOf:
+  - type: integer
+  - $ref: "./special.yaml"

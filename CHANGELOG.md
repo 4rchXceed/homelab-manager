@@ -410,3 +410,11 @@ Update: now the server loads the database's config from the "new" .yaml and load
 - Added a new repository ConfigDb
 - Other changes
 Also now if a service regeneration fails it will stop the whole process, forcing the user to fix the issue before continuing. This is to avoid having a broken service while the rest of the services are working.
+
+## LAST: 4757be60274f1da922ad6ae3f9e4452f0c65bb16
+You can now use _env and _import directives in the config.yaml!
+- Added a parameter for the dotenv path (so you can specify a custom path for the .env file)
+- Added _env directive for the config.yaml (so you can use environment variables in the config.yaml)
+- Added _import directive for the config.yaml (so you can import other .yaml files into the config.yaml)
+- Splitted the yaml schema into multiple files (for better readability)
+- Bugfixes + code improvements

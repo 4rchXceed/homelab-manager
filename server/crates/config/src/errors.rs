@@ -191,4 +191,20 @@ pub enum ConfigLoadError {
     YamlParseError(yaml_rust2::ScanError),
     #[error("Failed to process the config file: {0}")]
     ConfigError(ConfigError),
+    #[error("Failed to load the .env file ({0}): {1}")]
+    FailedToLoadEnv(String, String),
+    #[error("Failed to read the include file '{0}': {1}")]
+    FailedToReadIncludeFile(String, String),
+    #[error("Failed to parse the include file '{0}': {1}")]
+    YamlImportParseError(String, yaml_rust2::ScanError),
+    #[error(
+        "Failed to serialize the config file back to string (to store it in the database): {0}"
+    )]
+    YamlEmitError(String),
+    #[error("The include file has no document (empty file)")]
+    YamlImportNoDocument,
+    #[error(
+        "Failed to get the environment variable '{0}': it does not exist in the current environment or in the environment file"
+    )]
+    EnvVarNotFound(String),
 }

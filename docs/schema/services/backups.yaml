@@ -1,0 +1,39 @@
+unevaluatedProperties: false
+type: object
+allOf:
+  - $ref: "../values/special.yaml"
+description: "A backup configuration"
+properties:
+  id:
+    $ref: "../values/string_or_special.yaml"
+    description: "Unique identifier for the backup"
+
+  type:
+    $ref: "../values/string_or_special.yaml"
+    description: "The backup type (full / incremental)"
+    enum:
+      - full
+      - incremental
+
+  max_size:
+    description: "Max size of ALL backups before deleting the oldest ones"
+    $ref: "../values/sizevalue.yaml"
+
+  max_age:
+    description: "Max age of a single backup before getting deleted"
+    $ref: "../values/timevalue.yaml"
+
+  schedule:
+    description: "How often a backup is done. Example 1d for every day"
+    $ref: "../values/timevalue.yaml"
+
+  no_backup_on_creation:
+    $ref: "../values/boolean_or_special.yaml"
+    description: "Do not do an initial backup when creating the backup for the first time, but wait for schedule time instead. Default: false"
+
+required:
+  - id
+  - type
+  - max_size
+  - max_age
+  - schedule

@@ -17,4 +17,6 @@ pub struct DaemonCliArgs {
     pub mode: DaemonRunMode,
     #[arg(short, long, default_value = DEFAULT_CONFIG_FILE_PATH)]
     pub config_path: String,
+    #[arg(short, long, default_value = None)]
+    pub env_file: Option<String>,
 }

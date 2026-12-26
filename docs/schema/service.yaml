@@ -1,0 +1,31 @@
+unevaluatedProperties: false
+type: object
+allOf:
+  - $ref: "./values/special.yaml"
+properties:
+  datas:
+    $ref: "./values/array_or_special.yaml"
+    items:
+      $ref: "./values/string_or_special.yaml"
+    description: "Declares which files / folders are data. Used for backups / sync"
+
+  backups:
+    description: "Declares the backups with their types and timings"
+    $ref: "./values/array_or_special.yaml"
+    items:
+      $ref:
+        "./services/backups.yaml"
+
+  stop_cmd:
+    $ref: "./values/array_or_special.yaml"
+    description: "A list of commands to stop your service. Default: docker compose stop"
+
+  stop_timeout:
+    description: "The maximum time that the commands in stop_cmd can take before marking the operation as failed"
+    $ref: "./values/timevalue.yaml"
+
+  config_files:
+    $ref: "./values/array_or_special.yaml"
+    description: "A list of config files (or operations) to configure your service"
+    items:
+      $ref: "./services/config_files.yaml"
