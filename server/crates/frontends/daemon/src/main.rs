@@ -9,6 +9,7 @@ pub mod utils;
 
 fn report_error(error: String, step: &str) {
     eprintln!("Oh no no no...");
+    log::error!("Daemon crashed during {step}!!!");
     eprintln!("It seems that the Daemon has crashed during {step} :(");
     eprintln!("Error details: {error}");
     eprintln!("Please check the logs for more information.");

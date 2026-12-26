@@ -16,3 +16,4 @@ tokio = { version = "1.54.2", features = ["full"] }
 async-trait = "0.1.92"
 clap = { version = "4.6.10", features = ["derive"] }
 log = "0.4.34"
+uuid = "1.30.0"

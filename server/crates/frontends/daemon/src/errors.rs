@@ -7,7 +7,7 @@ pub enum DaemonStartupError {
     #[error("Failed to initialize dependencies: {0}")]
     FailedToInitializeDependencies(String),
     #[error(
-        "Failed to load configuration: {0}. The daemon will not start without a valid configuration."
+        "Failed to load configuration: {0}. The daemon will not start without a valid general configuration. Note: only the general configuration is required to start the daemon, but the other configurations still need to be valid syntax-wise."
     )]
     FailedToLoadConfig(#[from] ConfigLoadError),
     #[error("Failed to initialize logger: {0}")]
@@ -30,6 +30,8 @@ pub enum DaemonStartupError {
     FailedToWaitForFileServerStartup(String),
     #[error("Failed to start the CLI server: {0}")]
     FailedToStartCliServer(#[from] CliError),
+    #[error("Failed to load last configuration from the database: {0}")]
+    FailedToLoadLastConfigFromDb(String),
 }
 
 #[derive(Debug, Error)]

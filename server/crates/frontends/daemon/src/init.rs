@@ -73,7 +73,7 @@ use crate::{
     utils::run_params::{get_config_path, is_reloading_mode, set_params},
 };
 
-pub fn pre_init() -> Result<(Config, Arc<StartupUserContext>), DaemonStartupError> {
+pub fn pre_init() -> Result<((Config, String), Arc<StartupUserContext>), DaemonStartupError> {
     let args = DaemonCliArgs::parse();
 
     set_params(&args);
@@ -82,10 +82,9 @@ pub fn pre_init() -> Result<(Config, Arc<StartupUserContext>), DaemonStartupErro
 
     init_app().map_err(|e| DaemonStartupError::FailedToInitializeDependencies(e.to_string()))?;
 
-    let config = ConfigLoader::with_path(config_path)
+    let (config, config_raw) = ConfigLoader::with_path(config_path)
         .load()
-        .map_err(|e| DaemonStartupError::FailedToLoadConfig(e))?
-        .0;
+        .map_err(|e| DaemonStartupError::FailedToLoadConfig(e))?;
 
     init_logger(match config.config_general.log_level {
         LogLevel::Debug => log::Level::Debug,
@@ -98,7 +97,7 @@ pub fn pre_init() -> Result<(Config, Arc<StartupUserContext>), DaemonStartupErro
 
     let user_context = Arc::new(StartupUserContext::new());
 
-    Ok((config, user_context))
+    Ok(((config, config_raw), user_context))
 }
 
 pub async fn db_init(

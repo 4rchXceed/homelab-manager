@@ -25,12 +25,26 @@ impl ConfigLoader {
     }
 
     pub fn get_config_path(&self) -> Result<String, ()> {
-        let path_internal = format!("{}", self.config_path); // .donottouch.internal
+        let path_internal = format!("{}", self.config_path);
         if Path::new(path_internal.as_str()).exists() {
             return Ok(path_internal);
         } else {
             return Err(());
         }
+    }
+
+    pub fn load_from_string(
+        &self,
+        config_content: String,
+    ) -> Result<(Config, String), ConfigLoadError> {
+        let config_raw = YamlLoader::load_from_str(config_content.as_str())
+            .map_err(|e| ConfigLoadError::YamlParseError(e))?;
+
+        let res = self
+            .post_process_config(config_raw)
+            .map_err(|e| ConfigLoadError::ConfigError(e))?;
+
+        return Ok((res, config_content));
     }
 
     pub fn load(&self) -> Result<(Config, String), ConfigLoadError> {

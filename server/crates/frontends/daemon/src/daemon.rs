@@ -27,9 +27,11 @@ use application::{
     var_provider::repositories::var_provider_registry::VarProviderRegistry,
 };
 use cli::{errors::CliError, runner::CliRunner};
-use config::config::Config;
+use config::{config::Config, loader::ConfigLoader};
+use consts::DAEMON_OLD_CONFIG_ERROR_MESSAGE;
 use infrastructure::database::turso::connection::TursoDbConnection;
-use log::{error, info};
+use log::{error, info, warn};
+use uuid::Uuid;
 
 #[allow(dead_code)]
 pub struct Daemon {
@@ -54,10 +56,57 @@ pub struct Daemon {
 
 impl Daemon {
     pub async fn new() -> Result<Self, DaemonStartupError> {
-        let (config, user_context) = pre_init()?;
+        let ((config, _), user_context) = pre_init()?;
 
         let (db, agents_db, services_db, user_vars_db, ip_updates_db, config_db) =
             db_init(&config).await?;
+
+        let old_config_raw_op = config_db
+            .get_last_config()
+            .await
+            .map_err(|e| DaemonStartupError::FailedToLoadLastConfigFromDb(e))?;
+
+        let old_config_raw = if let Some(old_config_raw) = &old_config_raw_op {
+            old_config_raw.clone()
+        } else {
+            include_str!("base_cfg.yaml").to_string()
+        };
+
+        let mut old_config = match ConfigLoader::new_from_env().load_from_string(old_config_raw) {
+            Ok(cfg) => cfg.0,
+            Err(e) => {
+                error!(
+                    "Error while loading old config: {}.\n{}",
+                    e.to_string(),
+                    DAEMON_OLD_CONFIG_ERROR_MESSAGE
+                );
+                config.clone()
+            }
+        };
+
+        if old_config_raw_op.is_none() {
+            let password = Uuid::new_v4().to_string();
+
+            old_config.config_general.file_server_auth.password = password.clone();
+
+            info!("Generated file server password: {password}");
+            warn!(
+                "Please try to avoid using this password, as it will be reset during the next restart. Instead, set one in the config.yaml and then run config:reload"
+            );
+        }
+
+        old_config.config_general.cli_socket_path = config.config_general.cli_socket_path.clone(); // Because the socket path is required for the user to load the new config, we want to let the user choose it at anytime, so if it's in a constrained env the user can still load its config...
+
+        info!(
+            "You can now connect to the daemon from a cli client using the socket path: {}",
+            old_config.config_general.cli_socket_path
+        );
+        info!(
+            "(Minimal example with nc, only on unix): nc -U '{}'",
+            old_config.config_general.cli_socket_path
+        );
+
+        let config = old_config;
 
         let (reloadables, agent_repo, services_repo, generator_config_repo) = repos_init(
             &config,

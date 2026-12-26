@@ -4,7 +4,9 @@ use serde::{Deserialize, Serialize};
 use yaml_rust2::Yaml;
 
 use crate::errors::ConfigError;
-use consts::{DEFAULT_BACKUP_TRANSFER_PORT, DEFAULT_SERVER_PORT, MAX_PORT_NBR};
+use consts::{
+    DEFAULT_BACKUP_TRANSFER_PORT, DEFAULT_FILE_SERVER_PORT, DEFAULT_SERVER_PORT, MAX_PORT_NBR,
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct NetConfig {
@@ -24,7 +26,7 @@ impl NetConfig {
 
         let file_server_port = yaml["file_server_port"]
             .as_i64()
-            .unwrap_or(DEFAULT_SERVER_PORT);
+            .unwrap_or(DEFAULT_FILE_SERVER_PORT);
         if file_server_port < 0 || file_server_port > MAX_PORT_NBR {
             return Err(ConfigError::InvalidFileServerPort(file_server_port));
         }

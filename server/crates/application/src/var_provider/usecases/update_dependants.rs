@@ -1,7 +1,6 @@
 use std::sync::Arc;
 
 use domain::user_vars::dependency_types::DependencyType;
-use log::error;
 
 use crate::{
     interactions::repositories::user_context::UserContext,
@@ -61,19 +60,18 @@ impl UpdateDependants {
                 .map_err(|e| format!("Failed to get assigned agent: {e}"))?;
 
             if has_agent.is_some() {
-                let result = self
-                    .regenerate_service
+                self.regenerate_service
                     .regenerate(service_id, user_context.clone())
                     .await
-                    .map_err(|e| format!("Failed to regenerate service: {e}"));
-
-                if let Err(e) = result {
-                    error!("Failed to regenerate service: {e}");
-
-                    user_context
-                        .error_print(&format!("Failed to regenerate service: {e} !!"))
-                        .await;
-                }
+                    .map_err(|e| format!("Failed to regenerate service: {e}"))?;
+                //
+                //                 if let Err(e) = result {
+                //                     error!("Failed to regenerate service: {e}");
+                //
+                //                     user_context
+                //                         .error_print(&format!("Failed to regenerate service: {e} !!"))
+                //                         .await;
+                //                 }
             }
         }
 

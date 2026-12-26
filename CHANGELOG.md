@@ -402,3 +402,11 @@ Wrote a YAML config schema for the server config + bugfixes
 - Fixed 'agent-keepalive' bug
 - Fixed the no-host regeneration bug
 See [My notes](NOTES.md)
+
+## LAST: 226cc4620fdec112a07fdb4c591a5373a4ce5be5
+Config is now reloaded only when the server runs and the config:reload command is ran. Made mandatory for all services to regenerate correctly when reloading the config
+
+Update: now the server loads the database's config from the "new" .yaml and loads the actual config from a snapshot in the database that can be updated with config:reload: On first start, load the database's config (+ the cli socket path) from the "new" .yaml and load an empty config instead of the "new" one. Then, when the user updates the config, update the database and reload it from there.
+- Added a new repository ConfigDb
+- Other changes
+Also now if a service regeneration fails it will stop the whole process, forcing the user to fix the issue before continuing. This is to avoid having a broken service while the rest of the services are working.

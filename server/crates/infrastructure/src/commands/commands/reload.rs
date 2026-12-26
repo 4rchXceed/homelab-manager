@@ -42,14 +42,13 @@ impl Command for ReloadConfigCommand {
             (context.get_config_path)()
         };
 
-        let new_config = ConfigLoader::with_path(config_path)
+        let (new_config, new_config_raw) = ConfigLoader::with_path(config_path)
             .load()
-            .map_err(|e| e.to_string())?
-            .0;
+            .map_err(|e| e.to_string())?;
 
         context
             .config_reloader
-            .reload(new_config, context.user_context.clone())
+            .reload(new_config, new_config_raw, context.user_context.clone())
             .await
             .map_err(|e| e.to_string())?;
 

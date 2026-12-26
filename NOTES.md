@@ -4,7 +4,7 @@
 - [ ] Create a "switch" between Podman & Docker
 - [ ] TODO: Implement service *START*
 - [x] TODO: Test config reload deeper
-- [ ] TODO: Load generic config from .yaml but load the actual config from a snapshot in the database that can be updated with config:reload:
+- [x] TODO: Load database's config from .yaml but load the actual config from a snapshot in the database that can be updated with config:reload:
   - On first start, load the generic config from .yaml and load an empty config to the database. Then, when the user updates the config, update the database and reload it from there.
 - [x] TODO: Implement service deps for reloading (ip vars)
 - [ ] TODO: Make the api key in a "secret" file (instead of directly in the config)

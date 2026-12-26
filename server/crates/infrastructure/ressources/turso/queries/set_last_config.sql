@@ -1,2 +1,2 @@
 UPDATE config
-SET value = ?;
+SET compare_value = ?, last_raw = ?;

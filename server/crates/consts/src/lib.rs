@@ -35,3 +35,12 @@ Here's what you can do to fix this:
 Priority #1 Restart the daemon with the command daemon:restart --mode reload OR create the file /tmp/homelab-manager-mode with the content 'reload' (it needs to be deletable by the user running the daemon)
 Priority #2 Use the CLI argument '--mode reload'
 Priority #3 Set the environment variable 'HOMELAB_MANAGER_MODE' to 'reload'";
+
+pub const DAEMON_OLD_CONFIG_ERROR_MESSAGE: &str = "
+Should not happen...
+This probably means that:
+1. The database is corrupted
+2. An update to the server has been done, the update changed the configuration format and a migration method was written incorrectly, or not written at all.
+Please report this issue to the developer.
+Meanwhile the new, unchecked configuration will be used. Use config:reload as soon as possible to reload the configuration and save it to the database, so that this error doesn't happen again.
+";

@@ -2,6 +2,7 @@ use std::io::Write;
 
 use application::interactions::repositories::user_context::UserContext;
 use async_trait::async_trait;
+use log::{error, info};
 
 pub struct TTYUserContext {}
 
@@ -16,7 +17,7 @@ impl UserContext for TTYUserContext {
     async fn println(&self, message: &str) {
         let info_message = format!("[INFO]: {}", message);
 
-        println!("{}", info_message);
+        info!("{}", info_message);
     }
 
     async fn print(&self, message: &str) {
@@ -28,7 +29,7 @@ impl UserContext for TTYUserContext {
     async fn error_print(&self, message: &str) {
         let error_message = format!("\x1b[31m[ERROR]: {}\x1b[0m", message);
 
-        eprintln!("{}", error_message);
+        error!("{}", error_message);
     }
 
     async fn prompt(&self, message: &str) -> Result<String, String> {

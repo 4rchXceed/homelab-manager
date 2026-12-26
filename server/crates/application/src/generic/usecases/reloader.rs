@@ -49,6 +49,7 @@ impl ConfigReloader {
     pub async fn reload(
         &self,
         new_config: Config,
+        new_config_raw: String,
         user_context: Arc<dyn UserContext>,
     ) -> Result<(), String> {
         // Reload the changes in the runtime
@@ -122,18 +123,18 @@ impl ConfigReloader {
 
                 if has_agent {
                     // Do NOT fail the whole reload if one service fails to regenerate (so a single agent doesn't block the whole reload)
-                    let result = self
-                        .regenerate_service
+                    self.regenerate_service
                         .regenerate(dirty_service.clone(), user_context.clone())
-                        .await;
-
-                    if let Err(e) = result {
-                        user_context
-                            .error_print(&format!(
-                                "Failed to reload service {dirty_service}: {e} !!!"
-                            ))
-                            .await;
-                    }
+                        .await
+                        .map_err(|e| format!("Failed to reload service {dirty_service}: {e}"))?;
+                //
+                //                     if let Err(e) = result {
+                //                         user_context
+                //                             .error_print(&format!(
+                //                                 "Failed to reload service {dirty_service}: {e} !!!"
+                //                             ))
+                //                             .await;
+                //                     }
                 } else {
                     user_context.println(&format!("No need to reload service {dirty_service} because it has no agent assigned.")).await;
                 }
@@ -147,7 +148,7 @@ impl ConfigReloader {
         }
 
         for agent_id in changes.removed_agents.iter() {
-            user_context.println("!!!! Warning: The server cannot hot-reload removing agents, but for Database reason, the agent will still be removed from the database.").await;
+            user_context.println("!!!! Warning: The server cannot hot-reload removing agents, but for Database reasons, the agent will still be removed from the database.").await;
             user_context.println("!!!! Warning: But the program doesn't have a good enough system to disconnect agents, so consider the server in an UNSTABLE state and restart the daemon.").await;
 
             self.agents_repo
@@ -208,7 +209,9 @@ impl ConfigReloader {
                 .map_err(|e| format!("Failed to disable service {service_id}: {e}"))?;
         }
 
-        self.config_db.update_config(&new_config).await?;
+        self.config_db
+            .update_config(&new_config, new_config_raw)
+            .await?;
 
         Ok(())
     }

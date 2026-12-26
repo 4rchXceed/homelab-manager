@@ -53,7 +53,8 @@ CREATE TABLE user_var_needs_update (
 CREATE TABLE config (
     id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
 
-    value TEXT
+    compare_value TEXT,
+    last_raw TEXT
 ) STRICT;
 
-INSERT INTO config (value) VALUES (NULL);
+INSERT INTO config (compare_value, last_raw) VALUES (NULL, NULL);
