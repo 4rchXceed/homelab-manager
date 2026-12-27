@@ -418,3 +418,10 @@ You can now use _env and _import directives in the config.yaml!
 - Added _import directive for the config.yaml (so you can import other .yaml files into the config.yaml)
 - Splitted the yaml schema into multiple files (for better readability)
 - Bugfixes + code improvements
+
+## LAST: 8f76c3d369966e30e02b877de0a89282ef2d0390
+Example homelab config + service start + unittests for config db
+- Implemented service start
+- Unittests for config db
+- Added an example homelab with a fully-featured Nextcloud service (with a separate database)
+- Bugfixes + code improvements

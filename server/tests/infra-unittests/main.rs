@@ -4,6 +4,7 @@ mod test_agents_database;
 mod test_backups_db;
 mod test_bash_generator;
 mod test_certgen;
+mod test_config_db;
 mod test_generator_base_registry;
 mod test_generator_registry;
 mod test_ip_updates_db;

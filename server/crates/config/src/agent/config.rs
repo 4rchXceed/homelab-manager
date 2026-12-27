@@ -1,4 +1,4 @@
-use std::{collections::HashMap, net::IpAddr};
+use std::collections::HashMap;
 
 use yaml_rust2::{Yaml, yaml::Hash};
 
@@ -7,7 +7,7 @@ use crate::{agent::storage_config::StorageConfig, errors::ConfigError};
 #[derive(Debug, Clone)]
 pub struct AgentConfig {
     pub id: String,
-    pub ip: IpAddr,
+    pub ip: String,
     pub api_key: String,
     pub storages: HashMap<String, StorageConfig>,
 }
@@ -19,12 +19,9 @@ impl AgentConfig {
             .ok_or(ConfigError::AgentIdMissing)?
             .to_string();
 
-        let ip_str = yaml["ip"]
+        let ip = yaml["ip"]
             .as_str()
             .ok_or(ConfigError::AgentIpMissing(id.clone()))?;
-        let ip: IpAddr = ip_str
-            .parse()
-            .map_err(|_| ConfigError::AgentIpInvalid(id.clone(), ip_str.to_string()))?;
 
         let api_key = yaml["api_key"]
             .as_str()
@@ -47,7 +44,7 @@ impl AgentConfig {
 
         return Ok(Self {
             id: id,
-            ip: ip,
+            ip: String::from(ip),
             api_key: api_key,
             storages: storages,
         });

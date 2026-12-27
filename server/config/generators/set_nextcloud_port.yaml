@@ -1,0 +1,4 @@
+$schema: "../../../docs/schema/generator.yaml"
+base: replace
+string: NEXTCLOUD_NET_PORT_REPLACE
+based_on_sample: true

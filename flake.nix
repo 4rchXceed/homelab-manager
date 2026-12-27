@@ -32,6 +32,7 @@
         diesel-cli
         rclone
         cloc
+        clippy
       ];
     in
     {

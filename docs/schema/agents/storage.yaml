@@ -1,20 +1,20 @@
 type: object
-allOf:
-  - $ref: "../values/special.yaml"
 description: "A bucket where datas (backups, sync, ...) can be put"
 unevaluatedProperties: false
-properties:
-  path:
-    $ref: "../values/string_or_special.yaml"
-    description: "The path of the bucket, can be any path. Required"
+anyOf:
+  - $ref: "../values/special.yaml"
+  - properties:
+      path:
+        $ref: "../values/string_or_special.yaml"
+        description: "The path of the bucket, can be any path. Required"
 
-  fallback:
-    $ref: "../values/string_or_special.yaml"
-    description: "If path isn't available, use this volume instead"
+      fallback:
+        $ref: "../values/string_or_special.yaml"
+        description: "If path isn't available, use this volume instead"
 
-  do_not_create:
-    $ref: "../values/boolean_or_special.yaml"
-    description: "Do not create the volume if it doesn't exist, and mark it as 'failure' then use fallback. This is useful for external drives. Default: false"
-
-required:
-  - path
+      do_not_create:
+        $ref: "../values/boolean_or_special.yaml"
+        description: "Do not create the volume if it doesn't exist, and mark it as 'failure' then use fallback. This is useful for external drives. Default: false"
+    additionalProperties: false
+    required:
+      - path

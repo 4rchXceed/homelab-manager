@@ -1,54 +1,66 @@
-unevaluatedProperties: false
 type: object
-properties:
-  base:
-    $ref: "./values/string_or_special.yaml"
-    description: "The base $ref of the generator. Can be 'bash' or 'replace'."
-    enum:
-      - bash
-      - replace
-
-  based_on_sample:
-    description: "Indicates whether the generator is based on a sample file. Default: false"
-    $ref: "./values/boolean_or_special.yaml"
-
-  timeout:
-    description: "The maximum time that the generator can take before marking the operation as failed"
-    $ref: "./values/timevalue.yaml"
-
-  base_image:
-    description: "The base image to use for the generator. Only applicable for 'bash' generators."
-    $ref: "./values/string_or_special.yaml"
-
-  install_dependencies:
-    description: "A list of commands to install dependencies for the generator. Only applicable for 'bash' generators."
-    $ref: "./values/array_or_special.yaml"
-    items:
-      $ref: "./values/string_or_special.yaml"
-
-  commands:
-    description: "A list of commands to execute for the generator. If one fail, the whole operation failes. Only applicable for 'bash' generators."
-    $ref: "./values/array_or_special.yaml"
-    items:
-      $ref: "./values/string_or_special.yaml"
-
-  string:
-    description: "The string to replace in the generator. Only applicable for 'replace' generators."
-    $ref: "./values/string_or_special.yaml"
-
-required:
-  - base
+unevaluatedProperties: false
 
 allOf:
-  - $ref: "./values/special.yaml"
+  - anyOf:
+      - $ref: "./values/special.yaml"
+      - type: object
+        properties:
+          base:
+            $ref: "./values/string_or_special.yaml"
+            description: "The base $ref of the generator. Can be 'bash' or 'replace'."
+            enum:
+              - bash
+              - bash_unsandboxed
+              - replace
+
+          based_on_sample:
+            description: "Indicates whether the generator is based on a sample file. Default: false"
+            $ref: "./values/boolean_or_special.yaml"
+
+          timeout:
+            description: "The maximum time that the generator can take before marking the operation as failed"
+            $ref: "./values/timevalue.yaml"
+
+          base_image:
+            description: "The base image to use for the generator. Only applicable for 'bash' generators."
+            $ref: "./values/string_or_special.yaml"
+
+          install_dependencies:
+            description: "A list of commands to install dependencies for the generator. Only applicable for 'bash' generators."
+            $ref: "./values/array_or_special.yaml"
+            items:
+              $ref: "./values/string_or_special.yaml"
+
+          commands:
+            description: "A list of commands to execute for the generator. If one fails, the whole operation fails. Only applicable for 'bash' generators."
+            $ref: "./values/array_or_special.yaml"
+            items:
+              $ref: "./values/string_or_special.yaml"
+
+          string:
+            description: "The string to replace in the generator. Only applicable for 'replace' generators."
+            $ref: "./values/string_or_special.yaml"
+
+        required:
+          - base
+
   - if:
       properties:
         base:
           const: bash
-
       required:
         - base
+    then:
+      required:
+        - commands
 
+  - if:
+      properties:
+        base:
+          const: bash_unsandboxed
+      required:
+        - base
     then:
       required:
         - commands
@@ -57,10 +69,8 @@ allOf:
       properties:
         base:
           const: replace
-
       required:
         - base
-
     then:
       required:
         - string

@@ -84,3 +84,5 @@ async fn test_bash_generator_ok() {
 
     assert!(result.contains("TestOk$PWD"));
 }
+
+// The unsandboxed bash generator is not tested here...

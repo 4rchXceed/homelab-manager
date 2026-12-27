@@ -1,0 +1,5 @@
+$schema: "../../../docs/schema/services/generators/args.yaml"
+type: user_var
+name: "Nextcloud's log level (debug, info, warning, error, fatal)"
+id: services.nextcloud.log_level
+default_value: "info"

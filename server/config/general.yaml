@@ -1,0 +1,13 @@
+database_file: "./database.db"
+net:
+  binds:
+    - _env: HLM_SERVER_NET_IP
+    - 127.0.0.1
+  cert_dir: "./certs"
+#cli_socket_path: "\\\\.\\pipe\\homelab-manager.sock" # On Windows, use a named pipe path
+cli_socket_path: "/tmp/homelab-manager.sock" # On Unix-like systems, use a socket path
+file_server_auth:
+  username: admin
+  password:
+    _env: HLM_FILE_SERVER_PASSWORD
+log_level: info

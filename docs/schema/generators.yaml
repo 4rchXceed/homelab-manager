@@ -1,7 +1,7 @@
 $schema: "https://json-schema.org/draft/2020-12/schema"
 type: object
-allOf:
+anyOf:
   - $ref: "./values/special.yaml"
+  - additionalProperties:
+      $ref: "./generator.yaml"
 description: "Generators configuration."
-additionalProperties:
-  $ref: "./generator.yaml"

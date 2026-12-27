@@ -1,37 +1,38 @@
 unevaluatedProperties: false
 type: object
-allOf:
-  - $ref: "../values/special.yaml"
 description: "Network configuration for the homelab-manager server."
-properties:
-  server_port:
-    $ref: "../values/integer_or_special.yaml"
-    description: "Port for the agent-server communication. Binds to SERVER_PORT on the agent. Default: 4398"
-    minimum: 1
-    maximum: 65535
 
-  file_server_port:
-    $ref: "../values/integer_or_special.yaml"
-    description: "Port for the file server (that will transmit the services_folder folder). Binds to FILE_SERVER_PORT on the agent. Default: 4399"
-    minimum: 1
-    maximum: 65535
+anyOf:
+  - $ref: "../values/special.yaml"
+  - properties:
+      server_port:
+        $ref: "../values/integer_or_special.yaml"
+        description: "Port for the agent-server communication. Binds to SERVER_PORT on the agent. Default: 4398"
+        minimum: 1
+        maximum: 65535
 
-  backup_transfer_port:
-    $ref: "../values/integer_or_special.yaml"
-    description: "Port for high-speed backup transfers. Binds to BACKUP_SERVER_PORT on the agent. Default: 4397"
-    minimum: 1
-    maximum: 65535
+      file_server_port:
+        $ref: "../values/integer_or_special.yaml"
+        description: "Port for the file server (that will transmit the services_folder folder). Binds to FILE_SERVER_PORT on the agent. Default: 4399"
+        minimum: 1
+        maximum: 65535
 
-  binds:
-    $ref: "../values/array_or_special.yaml"
-    description: "List of IP addresses where *the agents will access*. Example: if you run your server on 192.168.1.150 and you have a reverse proxy between 192.168.1.150 and server.webdash.dev for abroad agents to connect to, you will put server.webdash.dev . Required"
-    items:
-      $ref: "../values/string_or_special.yaml"
-      format: ipv4
+      backup_transfer_port:
+        $ref: "../values/integer_or_special.yaml"
+        description: "Port for high-speed backup transfers. Binds to BACKUP_SERVER_PORT on the agent. Default: 4397"
+        minimum: 1
+        maximum: 65535
 
-  cert_dir:
-    $ref: "../values/string_or_special.yaml"
-    description: "Path to the folder containing (or that will contain) the generated TLS certificates for the server. Default: certs"
+      binds:
+        $ref: "../values/array_or_special.yaml"
+        description: "List of IP addresses where *the agents will access*. Example: if you run your server on 192.168.1.150 and you have a reverse proxy between 192.168.1.150 and server.webdash.dev for abroad agents to connect to, you will put server.webdash.dev . Required"
+        items:
+          $ref: "../values/string_or_special.yaml"
+          format: ipv4
 
-required:
-  - binds
+      cert_dir:
+        $ref: "../values/string_or_special.yaml"
+        description: "Path to the folder containing (or that will contain) the generated TLS certificates for the server. Default: certs"
+
+    required:
+      - binds

@@ -7,7 +7,7 @@ use crate::{
     interactions::repositories::user_context::UserContext,
     services::{
         repositories::services_repository::ServicesRepository,
-        usecases::{regenerate::RegenerateService, stop::StopService},
+        usecases::{regenerate::RegenerateService, start::StartService, stop::StopService},
     },
     var_provider::usecases::update_dependants::UpdateDependants,
 };
@@ -17,6 +17,7 @@ pub struct AssignService {
     services_db: Arc<dyn ServicesDb>,
     generate: RegenerateService,
     stop: StopService,
+    start: StartService,
     update_dependants: UpdateDependants,
 }
 
@@ -26,6 +27,7 @@ impl AssignService {
         services_db: Arc<dyn ServicesDb>,
         generate: RegenerateService,
         stop: StopService,
+        start: StartService,
         update_dependants: UpdateDependants,
     ) -> Self {
         return Self {
@@ -33,6 +35,7 @@ impl AssignService {
             services_db,
             generate,
             stop,
+            start,
             update_dependants,
         };
     }
@@ -95,6 +98,11 @@ impl AssignService {
             .regenerate(service_id.clone(), user_context.clone())
             .await
             .map_err(|e| format!("Failed to regenerate service: {}", e))?;
+
+        self.start
+            .start_service(service_id.clone())
+            .await
+            .map_err(|e| format!("Failed to start service: {}", e))?;
 
         if let Some(old_agent) = old_agent_id {
             self.stop

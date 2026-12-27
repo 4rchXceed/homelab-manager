@@ -1,3 +1,4 @@
+pub mod compare;
 pub mod generate_context;
 pub mod generate_db;
 pub mod load_config;

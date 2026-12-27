@@ -1,0 +1,16 @@
+$schema: "../../../docs/schema/service.yaml"
+datas:
+  - db-datas
+
+config_files:
+  - path: .env
+    generators:
+      - name: set_db_root_password
+        args:
+          - _import: ../variables/sysadmin_password.yaml
+      - name: set_db_password
+        args:
+          - _import: ../variables/sysadmin_password.yaml
+      - name: set_db_port
+        args:
+          - _import: ../variables/db_net_port.yaml

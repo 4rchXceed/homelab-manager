@@ -23,7 +23,7 @@ use application::{
         repositories::services_repository::ServicesRepository,
         usecases::{
             assign_service::AssignService, regenerate::RegenerateService, reload::ReloadService,
-            stop::StopService, unassign_service::UnassignService,
+            start::StartService, stop::StopService, unassign_service::UnassignService,
         },
     },
     var_provider::{
@@ -49,7 +49,10 @@ use infrastructure::{
     },
     file_server::rclone::file_server::RCloneFileServer,
     generators::{
-        bases::{bash::BashGeneratorBase, replace::ReplaceFileGeneratorBase},
+        bases::{
+            bash::BashGeneratorBase, bash_unsandboxed::BashUnsandboxedGeneratorBase,
+            replace::ReplaceFileGeneratorBase,
+        },
         inmemory::{
             generator_base_registry::InMemoryGeneratorRegistry,
             generator_config_registry::InMemoryGeneratorConfigRepository,
@@ -233,6 +236,10 @@ pub async fn registries_init(
         .await;
 
     generator_bases_registry
+        .add(Arc::new(BashUnsandboxedGeneratorBase::new()))
+        .await;
+
+    generator_bases_registry
         .add(Arc::new(ReplaceFileGeneratorBase::new()))
         .await;
 
@@ -276,11 +283,14 @@ pub fn usecases_init(
         services_repo.clone(),
     );
 
+    let start_service = StartService::new(services_repo.clone(), agent_repo.clone());
+
     let assign_usecase = Arc::new(AssignService::new(
         services_repo.clone(),
         services_db.clone(),
         regenerate_service_usecase.clone(),
         stop_service.clone(),
+        start_service,
         update_dependants_usecase.clone(),
     ));
 

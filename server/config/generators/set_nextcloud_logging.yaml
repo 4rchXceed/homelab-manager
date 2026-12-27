@@ -1,0 +1,7 @@
+$schema: "../../../docs/schema/generator.yaml"
+base: bash_unsandboxed
+commands:
+ # Make sure the nextcloud service is up and running before executing the command to set the logging level
+  - docker compose up -d
+  - docker compose exec nextcloud /var/www/html/occ log:manage --backend=file --level=$ARG0
+based_on_sample: false

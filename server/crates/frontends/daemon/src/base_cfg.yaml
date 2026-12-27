@@ -1,4 +1,4 @@
-$schema: "../../../../../docs/schema.yaml"
+$schema: "../../../../../docs/schema/main.yaml"
 general:
   net:
     binds:

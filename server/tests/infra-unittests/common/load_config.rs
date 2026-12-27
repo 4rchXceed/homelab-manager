@@ -4,6 +4,12 @@ use config::{config::Config, loader::ConfigLoader};
 use tempdir::TempDir;
 
 pub fn load_config(config_text: &str) -> Config {
+    let config = load_config_raw(config_text);
+
+    return config.0;
+}
+
+pub fn load_config_raw(config_text: &str) -> (Config, String) {
     let tempdir =
         TempDir::new("homelab-mgr-tests-cfg").expect("Failed to create TempDir in load()");
 
@@ -26,5 +32,5 @@ pub fn load_config(config_text: &str) -> Config {
         .map_err(|e| e.to_string())
         .expect("Failed to load the config");
 
-    return config.0;
+    return config;
 }

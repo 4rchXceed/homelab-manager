@@ -9,7 +9,7 @@ use application::{
         repositories::services_repository::ServicesRepository,
         usecases::{
             assign_service::AssignService, regenerate::RegenerateService, reload::ReloadService,
-            stop::StopService,
+            start::StartService, stop::StopService,
         },
     },
     var_provider::{
@@ -136,12 +136,14 @@ async fn setup() -> (TempDir, Arc<dyn VarProvider>, AssignService) {
     );
 
     let stop_service = StopService::new(agent_repository.clone());
+    let start_service = StartService::new(services_repository.clone(), agent_repository.clone());
 
     let assign = AssignService::new(
         services_repository.clone(),
         services_db,
         regenerate.clone(),
         stop_service,
+        start_service,
         UpdateDependants::new(
             var_provider_registry,
             regenerate,

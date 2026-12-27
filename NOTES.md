@@ -2,14 +2,18 @@
 - [x] WHEN I IMPLEMENT THE SERVICE AGENT ASSIGN FEATURE, I NEED TO MAKE SURE TO UPDATE ALL DEPENDANT SERVICES (IP)
 - [x] DON'T FORGET TO CALL `ServicesRepository.reload()` AFTER A CONFIG UPDATE
 - [ ] Create a "switch" between Podman & Docker
-- [ ] TODO: Implement service *START*
+- [x] TODO: Implement service *START*
 - [x] TODO: Test config reload deeper
 - [x] TODO: Load database's config from .yaml but load the actual config from a snapshot in the database that can be updated with config:reload:
   - On first start, load the generic config from .yaml and load an empty config to the database. Then, when the user updates the config, update the database and reload it from there.
 - [x] TODO: Implement service deps for reloading (ip vars)
 - [x] TODO: Make the api key in a "secret" file (instead of directly in the config): implementation of _env and _import directives in the config.yaml
 - [ ] MAYBE: Remove the need to have a syntaxly valid config.yaml on startup, and only check it when the user tries to reload the config
+- [ ] When I finish the services:folder-sync command, make sure that the agents doesn't try to sync the folder on startup
 ## Bugs
 - [x] If you modify the generators & a service, this service will be reloaded 2 times: the Vec in the reloader needs to have only unique elements
 - [x] Put the agent on hold if an old keepalive of that same agent is still running (to avoid multiple agents running at the same time)
 - [x] When a dependant service doesn't have any assigned agent, DO NOT regenerate it!!
+
+## Things I want to add
+- [ ] A "troubleshooting utils" that works like generators, but instead of generating a config, it runs a command on the host machine (or inside a container) and returns the output. This would be useful for debugging issues with services.

@@ -1,0 +1,27 @@
+$schema: "../../../docs/schema/service.yaml"
+datas:
+  - nextcloud-datas
+
+config_files:
+  - path: .env
+    generators:
+      - name: set_db_password
+        args:
+          - _import: ../variables/sysadmin_password.yaml
+      - name: set_db_port
+        args:
+          - _import: ../variables/db_net_port.yaml
+      - name: set_db_ip
+        args:
+          - type: ip_var
+            get: database
+            required: true
+      - name: set_admin_password
+        args:
+          - _import: ../variables/admin_password.yaml
+      - name: set_nextcloud_port
+        args:
+          - _import: ../variables/nextcloud_net_port.yaml
+      - name: set_nextcloud_logging
+        args:
+          - _import: ../variables/nextcloud_log_level.yaml

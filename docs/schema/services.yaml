@@ -1,7 +1,7 @@
 type: object
-allOf:
-  - $ref: "./values/special.yaml"
 description: "Services configuration. Contains the services configurations homelab-manager server. Can be hot-reloaded."
 
-additionalProperties:
-  $ref: "./service.yaml"
+anyOf:
+  - $ref: "./values/special.yaml"
+  - additionalProperties:
+      $ref: "./service.yaml"

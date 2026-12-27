@@ -1,0 +1,6 @@
+$schema: "../../../docs/schema/agent.yaml"
+id: main
+ip:
+  _env: HLM_AGENT_MAIN_IP
+api_key:
+  _env: HLM_AGENT_MAIN_API_KEY

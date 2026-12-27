@@ -21,11 +21,6 @@ impl GeneratorConfig {
             .as_str()
             .ok_or(ConfigError::RunGeneratorNameMissing)?;
 
-        if yaml["args"].is_badvalue() || !yaml["args"].is_array() {
-            return Err(ConfigError::RunGeneratorArgsNotArray(
-                generator_id.to_string(),
-            ));
-        }
         let args_raw = yaml["args"].as_vec().unwrap_or(&Vec::new()).clone();
 
         return Ok(Self {

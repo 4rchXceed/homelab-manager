@@ -1,0 +1,5 @@
+$schema: "../../docs/schema/services.yaml"
+database:
+  _import: ./services/database.yaml
+nextcloud:
+  _import: ./services/nextcloud.yaml

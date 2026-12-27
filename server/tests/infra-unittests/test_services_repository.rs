@@ -12,7 +12,7 @@ use application::{
         repositories::services_repository::ServicesRepository,
         usecases::{
             assign_service::AssignService, regenerate::RegenerateService, reload::ReloadService,
-            stop::StopService,
+            start::StartService, stop::StopService,
         },
     },
     var_provider::usecases::update_dependants::UpdateDependants,
@@ -130,11 +130,14 @@ async fn setup() -> (
 
     let stop_service = StopService::new(agent_repo.clone());
 
+    let start_service = StartService::new(service_repo.clone(), agent_repo.clone());
+
     let assign = AssignService::new(
         service_repo.clone(),
         services_db,
         generate.clone(),
         stop_service,
+        start_service,
         UpdateDependants::new(var_proider_registry, generate, service_repo.clone()),
     );
 

@@ -1,0 +1,15 @@
+$schema: "../../docs/schema/generators.yaml"
+set_db_root_password:
+  _import: ./generators/set_db_root_password.yaml
+set_db_password:
+  _import: ./generators/set_db_password.yaml
+set_db_port:
+  _import: ./generators/set_db_port.yaml
+set_db_ip:
+  _import: ./generators/set_db_ip.yaml
+set_admin_password:
+  _import: ./generators/set_admin_password.yaml
+set_nextcloud_port:
+  _import: ./generators/set_nextcloud_port.yaml
+set_nextcloud_logging:
+  _import: ./generators/set_nextcloud_logging.yaml

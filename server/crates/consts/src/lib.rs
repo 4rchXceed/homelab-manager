@@ -13,6 +13,7 @@ pub const DEFAULT_FILESERVER_STARTUP_TIMEOUT: &str = "12s";
 pub const DEFAULT_KEEPALIVE_INTERVAL: &str = "5s";
 pub const DEFAULT_BACKUP_CHECK_INTERVAL: &str = "1m";
 pub const DEFAULT_STOP_TIMEOUT: &str = "30s";
+pub const DEFAULT_START_TIMEOUT: &str = "30s";
 pub const DEFAULT_SERVER_PORT: i64 = 4398;
 pub const DEFAULT_FILE_SERVER_PORT: i64 = 4399;
 pub const DEFAULT_BACKUP_TRANSFER_PORT: i64 = 4397;
@@ -26,6 +27,7 @@ pub const DEFAULT_FILE_SERVER_LOCAL_PORT: u16 = 4339;
 pub const DAEMON_MODE_FILE_PATH: &str = "/tmp/homelab-manager-mode";
 pub const DEFAULT_STOP_COMMANDS: [&str; 1] = ["docker compose stop"];
 pub const DEFAULT_RELOAD_COMMANDS: [&str; 1] = ["docker compose restart"];
+pub const DEFAULT_START_COMMANDS: [&str; 1] = ["docker compose up -d"];
 
 // Some long texts
 pub const DAEMON_PROMPT_ERROR_MESSAGE: &str =

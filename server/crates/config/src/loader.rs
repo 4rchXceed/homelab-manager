@@ -39,9 +39,8 @@ impl ConfigLoader {
     }
 
     pub fn get_config_path(&self) -> Result<String, ()> {
-        let path_internal = format!("{}", self.config_path);
-        if Path::new(path_internal.as_str()).exists() {
-            return Ok(path_internal);
+        if Path::new(&self.config_path).exists() {
+            return Ok(self.config_path.clone());
         } else {
             return Err(());
         }
@@ -118,8 +117,17 @@ impl ConfigLoader {
                         .get(0)
                         .ok_or(ConfigLoadError::YamlImportNoDocument)?;
 
-                    let processed_include_yaml =
-                        Self::process_enhanced_object(include_yaml.clone(), base_path, vars)?;
+                    let include_base_path = base_path
+                        .join(include_path_str)
+                        .parent()
+                        .unwrap_or(&base_path)
+                        .to_path_buf();
+
+                    let processed_include_yaml = Self::process_enhanced_object(
+                        include_yaml.clone(),
+                        include_base_path,
+                        vars,
+                    )?;
 
                     return Ok(processed_include_yaml);
                 }
@@ -127,6 +135,10 @@ impl ConfigLoader {
                 for (_, value) in hash.iter_mut() {
                     *value = Self::process_enhanced_object(value.clone(), base_path.clone(), vars)?;
                 }
+            }
+
+            if let Some(_toremove) = hash.get(&Yaml::from_str("$schema")) {
+                hash.remove(&Yaml::from_str("$schema"));
             }
         }
 
@@ -150,7 +162,7 @@ impl ConfigLoader {
 
         let config_path = self
             .get_config_path()
-            .map_err(|_| ConfigLoadError::FileNotFound)?;
+            .map_err(|_| ConfigLoadError::FileNotFound(self.config_path.clone()))?;
 
         let config_content = std::fs::read_to_string(config_path)
             .map_err(|e| ConfigLoadError::ConfigReadError(e))?;

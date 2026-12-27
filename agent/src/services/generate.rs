@@ -33,16 +33,18 @@ pub async fn generate_config_file(
         ));
     }
 
-    commands.insert(
-        0,
-        format!(
-            "cd {}",
-            match sandboxed {
-                true => String::from("/service"),
-                false => service_path.display().to_string(),
-            }
-        ),
-    );
+    if sandboxed {
+        commands.insert(
+            0,
+            format!(
+                "cd {}",
+                match sandboxed {
+                    true => String::from("/service"),
+                    false => service_path.display().to_string(),
+                }
+            ),
+        );
+    }
 
     run_commands(commands, service, sandboxed, context, image)
         .await

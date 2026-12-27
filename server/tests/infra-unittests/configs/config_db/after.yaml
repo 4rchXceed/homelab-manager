@@ -1,0 +1,29 @@
+$schema: "../../../../../docs/schema/main.yaml"
+general:
+  net:
+    binds:
+      - 192.168.1.249
+      - 127.0.0.1
+    cert_dir: "./certs"
+  #cli_socket_path: "\\\\.\\pipe\\homelab-manager.sock" # On Windows, use a named pipe path
+  cli_socket_path: "/tmp/homelab-manager.sock" # On Unix-like systems, use a socket path
+  file_server_auth:
+    username: admin
+    password: pass
+  log_level: info
+
+generators:
+  something:
+    base: bash
+    commands:
+      - echo "Changed Hello World!!"
+
+services:
+  some_service:
+    config_files:
+      - path: /dev/null
+        generators:
+          - name: something
+  new_service: {}
+
+agents:

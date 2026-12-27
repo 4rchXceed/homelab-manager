@@ -183,8 +183,8 @@ pub enum ConfigError {
 
 #[derive(Debug, Error)]
 pub enum ConfigLoadError {
-    #[error("The config file is not found")]
-    FileNotFound,
+    #[error("The config file at '{0}' is not found")]
+    FileNotFound(String),
     #[error("Failed to read the config file: {0}")]
     ConfigReadError(std::io::Error),
     #[error("Failed to parse the config file: {0}")]

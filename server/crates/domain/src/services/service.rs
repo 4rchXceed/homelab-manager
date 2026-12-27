@@ -15,6 +15,8 @@ pub struct Service {
     pub sync_config: Option<SyncConfig>,
     pub stop_commands: Vec<String>,
     pub stop_timeout: usize,
+    pub start_commands: Vec<String>,
+    pub start_timeout: usize,
 }
 
 impl Service {
@@ -40,6 +42,8 @@ impl Service {
             sync_config: sync_config,
             stop_commands: config.stop_cmd,
             stop_timeout: config.stop_timeout,
+            start_commands: config.start_cmd,
+            start_timeout: config.start_timeout,
         };
     }
 }
