@@ -2,6 +2,7 @@ use tokio::time::Instant;
 
 use crate::{
     context::AgentContext,
+    file_client::rclone::sync_rclone,
     net::{
         message::{FromServerMessage, FromServerMessageContent, ToServerMessageContent},
         send_queue::SendQueue,
@@ -57,6 +58,47 @@ pub async fn handle_command(
                 Err(e) => {
                     response
                         .send(ToServerMessageContent::CopySampleResponse(
+                            false,
+                            Some(e.to_string()),
+                        ))
+                        .await
+                }
+            }
+        }
+        FromServerMessageContent::SyncServicesFolder => {
+            let (fileserver_addr, fileserver_auth, service_folder, certificate_path) = {
+                let config = context.config.read().await;
+
+                (
+                    format!("{}:{}", config.server_host, config.file_server_port),
+                    format!(
+                        "{}:{}",
+                        config.file_server_username, config.file_server_password
+                    ),
+                    config.service_folder.clone(),
+                    config.certificate_path.clone(),
+                )
+            };
+
+            let result = sync_rclone(
+                fileserver_addr,
+                service_folder,
+                fileserver_auth,
+                certificate_path,
+            )
+            .await;
+
+            match result {
+                Ok(_) => {
+                    response
+                        .send(ToServerMessageContent::SyncServicesFolderResponse(
+                            true, None,
+                        ))
+                        .await
+                }
+                Err(e) => {
+                    response
+                        .send(ToServerMessageContent::SyncServicesFolderResponse(
                             false,
                             Some(e.to_string()),
                         ))

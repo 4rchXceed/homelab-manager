@@ -9,7 +9,7 @@
 - [x] TODO: Implement service deps for reloading (ip vars)
 - [x] TODO: Make the api key in a "secret" file (instead of directly in the config): implementation of _env and _import directives in the config.yaml
 - [ ] MAYBE: Remove the need to have a syntaxly valid config.yaml on startup, and only check it when the user tries to reload the config
-- [ ] When I finish the services:folder-sync command, make sure that the agents doesn't try to sync the folder on startup
+- [x] When I finish the services:folder-sync command, make sure that the agents doesn't try to sync the folder on startup
 ## Bugs
 - [x] If you modify the generators & a service, this service will be reloaded 2 times: the Vec in the reloader needs to have only unique elements
 - [x] Put the agent on hold if an old keepalive of that same agent is still running (to avoid multiple agents running at the same time)

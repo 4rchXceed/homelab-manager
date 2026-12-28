@@ -17,4 +17,6 @@ pub trait UserVarsDb: Send + Sync {
         var_id: String,
         dependencies: Vec<String>,
     ) -> Result<(), String>;
+
+    async fn list_all(&self) -> Result<Vec<String>, String>;
 }

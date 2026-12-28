@@ -23,16 +23,16 @@ If one argument is provided, it will be used as the config path. (but the env pa
 If two arguments are provided, the first one will be used as the config path and the second one will be used as the env path.
 ";
 
-pub struct ReloadConfigCommand;
+pub struct ConfigReloadCommand;
 
-impl ReloadConfigCommand {
+impl ConfigReloadCommand {
     pub fn new() -> Self {
         Self {}
     }
 }
 
 #[async_trait]
-impl Command for ReloadConfigCommand {
+impl Command for ConfigReloadCommand {
     fn get_name(&self) -> String {
         return String::from("config:reload");
     }

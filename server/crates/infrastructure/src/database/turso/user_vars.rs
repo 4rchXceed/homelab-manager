@@ -229,4 +229,26 @@ impl UserVarsDb for TursoUserVarsDb {
 
         return Ok(());
     }
+
+    async fn list_all(&self) -> Result<Vec<String>, String> {
+        let conn = self
+            .connection
+            .create_connection()
+            .map_err(|e| e.to_string())?;
+
+        let mut rows = conn
+            .query(sql!(user_var=>list_all_vars), ())
+            .await
+            .map_err(|e| e.to_string())?;
+
+        let mut vars: Vec<String> = Vec::new();
+
+        while let Some(row) = rows.next().await.map_err(|e| e.to_string())? {
+            let var_id: String = row.get(0).map_err(|e| e.to_string())?;
+
+            vars.push(var_id);
+        }
+
+        return Ok(vars);
+    }
 }

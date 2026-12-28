@@ -1,7 +1,10 @@
 use std::{sync::Arc, time::Duration};
 
 use application::{
-    agent::repositories::agents_repository::AgentsRepository,
+    agent::{
+        repositories::agents_repository::AgentsRepository,
+        usecases::sync_services_folder::ServicesFolderSync,
+    },
     commands::repositories::commands_manager::CommandsManager,
     database::repositories::{
         agents_db::AgentsDb, config_db::ConfigDb, ip_updates_db::IpUpdatesDb,
@@ -37,8 +40,10 @@ use infrastructure::{
     agent::inmemory::agent_repository::InMemoryAgentsRepository,
     commands::{
         commands::{
-            reload::ReloadConfigCommand, service_assign::ServiceAssignCommand,
-            service_unassign::ServiceUnassignCommand, test::TestCliCommand,
+            cli_test::CliTestCommand, config_reload::ConfigReloadCommand,
+            service_assign::ServiceAssignCommand, service_unassign::ServiceUnassignCommand,
+            services_folder_sync::ServicesFolderSyncCommand, var_get::VarGetCommand,
+            var_list::VarListCommand, var_set::VarSetCommand,
         },
         inmemory::commands_manager::InMemoryCommandsManager,
     },
@@ -249,7 +254,7 @@ pub async fn registries_init(
 pub fn usecases_init(
     services_db: &Arc<dyn ServicesDb>,
     reloadables: Vec<Arc<dyn Reloadable>>,
-    agent_repo: &Arc<dyn AgentsRepository>,
+    agents_repo: &Arc<dyn AgentsRepository>,
     services_repo: &Arc<dyn ServicesRepository>,
     var_provider_registry: &Arc<dyn VarProviderRegistry>,
     generator_bases_registry: &Arc<dyn GeneratorBaseRegistry>,
@@ -258,6 +263,8 @@ pub fn usecases_init(
     Arc<ConfigReloader>,
     Arc<AssignService>,
     Arc<UnassignService>,
+    Arc<ServicesFolderSync>,
+    Arc<RegenerateService>,
 ) {
     // Usecases
 
@@ -271,12 +278,12 @@ pub fn usecases_init(
     let regenerate_service_usecase = RegenerateService::new(
         services_repo.clone(),
         services_db.clone(),
-        agent_repo.clone(),
+        agents_repo.clone(),
         generate_usecase,
         reload,
     );
 
-    let stop_service = StopService::new(agent_repo.clone());
+    let stop_service = StopService::new(agents_repo.clone());
 
     let update_dependants_usecase = UpdateDependants::new(
         var_provider_registry.clone(),
@@ -284,7 +291,7 @@ pub fn usecases_init(
         services_repo.clone(),
     );
 
-    let start_service = StartService::new(services_repo.clone(), agent_repo.clone());
+    let start_service = StartService::new(services_repo.clone(), agents_repo.clone());
 
     let assign_usecase = Arc::new(AssignService::new(
         services_repo.clone(),
@@ -305,14 +312,22 @@ pub fn usecases_init(
     let reloader = Arc::new(ConfigReloader::new(
         reloadables,
         config_db.clone(),
-        regenerate_service_usecase,
-        agent_repo.clone(),
+        regenerate_service_usecase.clone(),
+        agents_repo.clone(),
         services_repo.clone(),
         update_dependants_usecase.clone(),
         unassign_usecase.clone(),
     ));
 
-    (reloader, assign_usecase, Arc::new(unassign_usecase))
+    let sync_services_folder = Arc::new(ServicesFolderSync::new(agents_repo.clone()));
+
+    (
+        reloader,
+        assign_usecase,
+        Arc::new(unassign_usecase),
+        sync_services_folder,
+        Arc::new(regenerate_service_usecase),
+    )
 }
 
 pub async fn server_init(
@@ -350,6 +365,9 @@ pub async fn commands_init(
     reloader: &Arc<ConfigReloader>,
     assign_usecase: &Arc<AssignService>,
     unassign_usecase: &Arc<UnassignService>,
+    sync_services_folder: &Arc<ServicesFolderSync>,
+    user_vars_db: &Arc<dyn UserVarsDb>,
+    regenerate_service: &Arc<RegenerateService>,
 ) -> Arc<InMemoryCommandsManager> {
     let commands_manager = Arc::new(InMemoryCommandsManager::new(
         get_config_path,
@@ -357,19 +375,34 @@ pub async fn commands_init(
         reloader.clone(),
         assign_usecase.clone(),
         unassign_usecase.clone(),
+        sync_services_folder.clone(),
+        user_vars_db.clone(),
+        regenerate_service.clone(),
     ));
 
     commands_manager
-        .register_command(Arc::new(TestCliCommand::new()))
+        .register_command(Arc::new(CliTestCommand::new()))
         .await;
     commands_manager
-        .register_command(Arc::new(ReloadConfigCommand::new()))
+        .register_command(Arc::new(ConfigReloadCommand::new()))
         .await;
     commands_manager
         .register_command(Arc::new(ServiceAssignCommand::new()))
         .await;
     commands_manager
         .register_command(Arc::new(ServiceUnassignCommand::new()))
+        .await;
+    commands_manager
+        .register_command(Arc::new(ServicesFolderSyncCommand::new()))
+        .await;
+    commands_manager
+        .register_command(Arc::new(VarGetCommand::new()))
+        .await;
+    commands_manager
+        .register_command(Arc::new(VarListCommand::new()))
+        .await;
+    commands_manager
+        .register_command(Arc::new(VarSetCommand::new()))
         .await;
 
     commands_manager

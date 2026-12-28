@@ -1,10 +1,7 @@
 use log::SetLoggerError;
 use thiserror::Error;
 
-use crate::{
-    db::database::{DatabaseOpenError, DatabaseSaveError},
-    file_client::errors::RCloneCommandError,
-};
+use crate::db::database::{DatabaseOpenError, DatabaseSaveError};
 
 #[derive(Debug, Error)]
 pub enum AuthError {
@@ -52,8 +49,6 @@ pub enum ClientRuntimeError {
     NetRuntimeError(NetRunError),
     #[error("Network initialisation error: {0}")]
     NetInitError(NetInitError),
-    #[error("File sync error (rclone): {0}")]
-    FileSyncError(RCloneCommandError),
 }
 
 impl ClientRuntimeError {

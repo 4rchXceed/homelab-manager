@@ -130,6 +130,14 @@ impl AgentsRepository for InMemoryAgentsRepository {
 
         return Ok(());
     }
+
+    async fn get_all_agents(&self) -> Result<Vec<String>, String> {
+        let agents = self.agents.read().await;
+
+        let agent_ids = agents.iter().map(|agent| agent.config.id.clone()).collect();
+
+        return Ok(agent_ids);
+    }
 }
 
 #[async_trait]

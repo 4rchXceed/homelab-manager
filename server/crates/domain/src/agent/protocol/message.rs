@@ -20,6 +20,7 @@ pub enum ServerToAgentMsg {
         service: String,
         file: String,
     },
+    SyncServicesFolder,
     Void,
     Ping,
 }
@@ -35,6 +36,10 @@ pub enum AgentToServerMsg {
         error_message: Option<String>,
     },
     CopySampleResponse {
+        success: bool,
+        error_message: Option<String>,
+    },
+    SyncServicesFolderResponse {
         success: bool,
         error_message: Option<String>,
     },

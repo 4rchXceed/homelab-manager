@@ -1,13 +1,18 @@
 use std::{collections::HashMap, sync::Arc};
 
 use application::{
+    agent::usecases::sync_services_folder::ServicesFolderSync,
     commands::{
         cmd_context::CmdContext,
         repositories::{command::Command, commands_manager::CommandsManager},
     },
+    database::repositories::user_vars_db::UserVarsDb,
     generic::usecases::reloader::ConfigReloader,
     interactions::repositories::user_context::UserContext,
-    services::usecases::{assign_service::AssignService, unassign_service::UnassignService},
+    services::usecases::{
+        assign_service::AssignService, regenerate::RegenerateService,
+        unassign_service::UnassignService,
+    },
 };
 use async_trait::async_trait;
 use tokio::sync::RwLock;
@@ -19,6 +24,9 @@ pub struct InMemoryCommandsManager {
     config_reloader: Arc<ConfigReloader>,
     assign_service: Arc<AssignService>,
     unassign_service: Arc<UnassignService>,
+    sync_services_folder: Arc<ServicesFolderSync>,
+    user_vars_db: Arc<dyn UserVarsDb>,
+    regenerate_service: Arc<RegenerateService>,
 }
 
 impl InMemoryCommandsManager {
@@ -28,6 +36,9 @@ impl InMemoryCommandsManager {
         config_reloader: Arc<ConfigReloader>,
         assign_service: Arc<AssignService>,
         unassign_service: Arc<UnassignService>,
+        sync_services_folder: Arc<ServicesFolderSync>,
+        user_vars_db: Arc<dyn UserVarsDb>,
+        regenerate_service: Arc<RegenerateService>,
     ) -> Self {
         Self {
             commands_map: Arc::new(RwLock::new(HashMap::new())),
@@ -36,6 +47,9 @@ impl InMemoryCommandsManager {
             config_reloader,
             assign_service,
             unassign_service,
+            sync_services_folder,
+            user_vars_db,
+            regenerate_service,
         }
     }
 }
@@ -107,6 +121,9 @@ impl CommandsManager for InMemoryCommandsManager {
                         config_reloader: self.config_reloader.clone(),
                         service_assign: self.assign_service.clone(),
                         service_unassign: self.unassign_service.clone(),
+                        sync_services_folder: self.sync_services_folder.clone(),
+                        user_vars_db: self.user_vars_db.clone(),
+                        regenerate_service: self.regenerate_service.clone(),
                         get_env_path: self.get_env_path,
                     };
 

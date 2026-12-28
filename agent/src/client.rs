@@ -14,7 +14,6 @@ use crate::{
     context::AgentContext,
     db::database::Database,
     errors::{ClientInitError, ClientRuntimeError, NetInitError, NetRunError},
-    file_client::rclone::sync_rclone,
     net::{
         auth::handle_server_auth, connection::create_tls_client, message_handler::MessageHandler,
         send_queue::SendQueue,
@@ -68,25 +67,6 @@ impl Client {
         handle_server_auth(socket.clone(), &self.config, &mut self.db).await?;
 
         info!("Authentication OK!");
-
-        let fileserver_addr = format!(
-            "{}:{}",
-            self.config.server_host, self.config.file_server_port
-        );
-
-        let fileserver_auth = format!(
-            "{}:{}",
-            self.config.file_server_username, self.config.file_server_password
-        );
-
-        sync_rclone(
-            fileserver_addr,
-            self.config.service_folder.clone(),
-            fileserver_auth,
-            self.config.certificate_path.clone(),
-        )
-        .await
-        .map_err(|e| ClientRuntimeError::FileSyncError(e))?;
 
         {
             let mut socket_w = socket.write().await;

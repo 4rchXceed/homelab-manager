@@ -127,7 +127,13 @@ impl Daemon {
         )
         .await;
 
-        let (reloader, assign_usecase, unassign_usecase) = usecases_init(
+        let (
+            reloader,
+            assign_usecase,
+            unassign_usecase,
+            sync_services_folder,
+            regenerate_service_usecase,
+        ) = usecases_init(
             &services_db,
             reloadables,
             &agent_repo,
@@ -141,7 +147,15 @@ impl Daemon {
 
         let cli_thread = None;
 
-        let commands_manager = commands_init(&reloader, &assign_usecase, &unassign_usecase).await;
+        let commands_manager = commands_init(
+            &reloader,
+            &assign_usecase,
+            &unassign_usecase,
+            &sync_services_folder,
+            &user_vars_db,
+            &regenerate_service_usecase,
+        )
+        .await;
 
         Ok(Self {
             config,

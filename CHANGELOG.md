@@ -431,3 +431,12 @@ Bugfixes + Dirty service implementation
 - Implemented a dirty service system: prevents moving a service to another agent if the service is dirty (half regenerated)
 - Moved sql files into subfolders
 - Bugfixes + code improvements
+
+## LAST: 185279c4de9463678301ff43a06885a056c9bb6f
+var:set var:get and var:list commands + services:folder-sync command
+- The agents no longer sync the services folder on startup
+- Added services:folder-sync command to sync the services folder on demand
+- Added var:set command to set a variable value from the CLI
+- Added var:get command to get a variable value from the CLI
+- Added var:list command to list all variables from the CLI
+- Bugfixes + code improvements

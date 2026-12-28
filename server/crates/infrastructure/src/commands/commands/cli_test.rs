@@ -1,16 +1,16 @@
 use application::commands::{cmd_context::CmdContext, repositories::command::Command};
 use async_trait::async_trait;
 
-pub struct TestCliCommand;
+pub struct CliTestCommand;
 
-impl TestCliCommand {
+impl CliTestCommand {
     pub fn new() -> Self {
         Self {}
     }
 }
 
 #[async_trait]
-impl Command for TestCliCommand {
+impl Command for CliTestCommand {
     fn get_name(&self) -> String {
         return String::from("cli:test");
     }

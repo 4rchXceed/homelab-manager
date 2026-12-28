@@ -28,6 +28,7 @@ pub const DAEMON_MODE_FILE_PATH: &str = "/tmp/homelab-manager-mode";
 pub const DEFAULT_STOP_COMMANDS: [&str; 1] = ["docker compose stop"];
 pub const DEFAULT_RELOAD_COMMANDS: [&str; 1] = ["docker compose restart"];
 pub const DEFAULT_START_COMMANDS: [&str; 1] = ["docker compose up -d"];
+pub const DEFAULT_SERVICES_FOLDER_SYNC_TIMEOUT_SECS: Duration = Duration::from_secs(120);
 
 // Some long texts
 pub const DAEMON_PROMPT_ERROR_MESSAGE: &str =

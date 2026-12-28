@@ -18,6 +18,7 @@ pub enum FromServerMessageContent {
     GenerateConfig(Vec<String>, bool, String, Option<String>),
     RunCommands(Vec<String>, String),
     CopySample(String, String),
+    SyncServicesFolder,
     Ping,
 }
 
@@ -27,5 +28,6 @@ pub enum ToServerMessageContent {
     GenerateConfigResponse(bool, Option<String>),
     RunCommandsResponse(bool, Option<String>),
     CopySampleResponse(bool, Option<String>),
+    SyncServicesFolderResponse(bool, Option<String>),
     Pong,
 }

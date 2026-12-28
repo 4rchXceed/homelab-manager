@@ -33,6 +33,7 @@ impl ToAgentMessage {
                 ServerToAgentMsg::CopySampleFile { service, file } => {
                     ToAgentMessageContent::CopySample(service, file)
                 }
+                ServerToAgentMsg::SyncServicesFolder => ToAgentMessageContent::SyncServicesFolder,
                 ServerToAgentMsg::Void => ToAgentMessageContent::Void,
                 ServerToAgentMsg::Ping => ToAgentMessageContent::Ping,
             },
@@ -68,6 +69,12 @@ impl FromAgentMessage {
                     error_message: error_message.clone(),
                 }
             }
+            FromAgentMessageContent::SyncServicesFolderResponse(success, error_message) => {
+                AgentToServerMsg::SyncServicesFolderResponse {
+                    success: *success,
+                    error_message: error_message.clone(),
+                }
+            }
             FromAgentMessageContent::Pong => AgentToServerMsg::Pong,
         };
     }
@@ -78,6 +85,7 @@ pub enum ToAgentMessageContent {
     GenerateConfig(Vec<String>, bool, String, Option<String>),
     RunCommands(Vec<String>, String),
     CopySample(String, String),
+    SyncServicesFolder,
     Void,
     Ping,
 }
@@ -87,6 +95,7 @@ pub enum FromAgentMessageContent {
     GenerateConfigResponse(bool, Option<String>),
     RunCommandsResponse(bool, Option<String>),
     CopySampleResponse(bool, Option<String>),
+    SyncServicesFolderResponse(bool, Option<String>),
     Void,
     Pong,
 }
