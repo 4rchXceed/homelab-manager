@@ -22,11 +22,7 @@ impl ServicesFolderSync {
         timeout: Option<Duration>,
         user_context: Arc<dyn UserContext>,
     ) -> Result<(), String> {
-        let agent_ids = self
-            .agents_repository
-            .get_all_agents()
-            .await
-            .map_err(|e| format!("Failed to get all agent ids: {e}"))?;
+        let agent_ids = self.agents_repository.get_all_agents().await;
 
         for agent_id in agent_ids {
             user_context

@@ -15,4 +15,6 @@ pub trait ServicesRepository: Send + Sync {
     async fn get_service(&self, service_id: String) -> Result<Option<Arc<Mutex<Service>>>, String>;
 
     async fn disable_service(&self, service_id: String) -> Result<(), String>;
+
+    async fn list_services(&self) -> Vec<String>;
 }

@@ -1,0 +1,7 @@
+<?php
+$CONFIG = [
+    "dbhost" => "DB_IP_REPLACE:DB_PORT_REPLACE",
+    "dbname" => "nextcloud",
+    "dbuser" => "nextcloud",
+    "dbpassword" => "DB_PASSWORD_REPLACE",
+];

@@ -41,7 +41,9 @@ use infrastructure::{
     commands::{
         commands::{
             cli_test::CliTestCommand, config_reload::ConfigReloadCommand,
-            service_assign::ServiceAssignCommand, service_unassign::ServiceUnassignCommand,
+            homelab_info::HomelabInfoCommand, service_assign::ServiceAssignCommand,
+            service_regenerate::ServiceRegenerateCommand, service_run::ServiceRunCommand,
+            service_unassign::ServiceUnassignCommand,
             services_folder_sync::ServicesFolderSyncCommand, var_get::VarGetCommand,
             var_list::VarListCommand, var_set::VarSetCommand,
         },
@@ -265,6 +267,8 @@ pub fn usecases_init(
     Arc<UnassignService>,
     Arc<ServicesFolderSync>,
     Arc<RegenerateService>,
+    Arc<StartService>,
+    Arc<StopService>,
 ) {
     // Usecases
 
@@ -283,7 +287,7 @@ pub fn usecases_init(
         reload,
     );
 
-    let stop_service = StopService::new(agents_repo.clone());
+    let stop_service = StopService::new(agents_repo.clone(), services_repo.clone());
 
     let update_dependants_usecase = UpdateDependants::new(
         var_provider_registry.clone(),
@@ -298,14 +302,14 @@ pub fn usecases_init(
         services_db.clone(),
         regenerate_service_usecase.clone(),
         stop_service.clone(),
-        start_service,
+        start_service.clone(),
         update_dependants_usecase.clone(),
     ));
 
     let unassign_usecase = UnassignService::new(
         services_repo.clone(),
         services_db.clone(),
-        stop_service,
+        stop_service.clone(),
         update_dependants_usecase.clone(),
     );
 
@@ -327,6 +331,8 @@ pub fn usecases_init(
         Arc::new(unassign_usecase),
         sync_services_folder,
         Arc::new(regenerate_service_usecase),
+        Arc::new(start_service),
+        Arc::new(stop_service),
     )
 }
 
@@ -366,8 +372,13 @@ pub async fn commands_init(
     assign_usecase: &Arc<AssignService>,
     unassign_usecase: &Arc<UnassignService>,
     sync_services_folder: &Arc<ServicesFolderSync>,
-    user_vars_db: &Arc<dyn UserVarsDb>,
     regenerate_service: &Arc<RegenerateService>,
+    start_service: &Arc<StartService>,
+    stop_service: &Arc<StopService>,
+    user_vars_db: &Arc<dyn UserVarsDb>,
+    services_repo: &Arc<dyn ServicesRepository>,
+    agents_repo: &Arc<dyn AgentsRepository>,
+    services_db: &Arc<dyn ServicesDb>,
 ) -> Arc<InMemoryCommandsManager> {
     let commands_manager = Arc::new(InMemoryCommandsManager::new(
         get_config_path,
@@ -378,6 +389,11 @@ pub async fn commands_init(
         sync_services_folder.clone(),
         user_vars_db.clone(),
         regenerate_service.clone(),
+        start_service.clone(),
+        stop_service.clone(),
+        services_repo.clone(),
+        agents_repo.clone(),
+        services_db.clone(),
     ));
 
     commands_manager
@@ -403,6 +419,15 @@ pub async fn commands_init(
         .await;
     commands_manager
         .register_command(Arc::new(VarSetCommand::new()))
+        .await;
+    commands_manager
+        .register_command(Arc::new(ServiceRegenerateCommand::new()))
+        .await;
+    commands_manager
+        .register_command(Arc::new(ServiceRunCommand::new()))
+        .await;
+    commands_manager
+        .register_command(Arc::new(HomelabInfoCommand::new()))
         .await;
 
     commands_manager

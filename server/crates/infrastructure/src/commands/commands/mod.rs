@@ -1,6 +1,9 @@
 pub mod cli_test;
 pub mod config_reload;
+pub mod homelab_info;
 pub mod service_assign;
+pub mod service_regenerate;
+pub mod service_run;
 pub mod service_unassign;
 pub mod services_folder_sync;
 pub mod var_get;

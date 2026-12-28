@@ -3,16 +3,47 @@ use std::{sync::Arc, time::Duration};
 use domain::agent::protocol::message::{AgentToServerMsg, ServerToAgentMsg};
 use log::trace;
 
-use crate::agent::repositories::agents_repository::AgentsRepository;
+use crate::{
+    agent::repositories::agents_repository::AgentsRepository,
+    services::repositories::services_repository::ServicesRepository,
+};
 
 #[derive(Clone)]
 pub struct StopService {
     agents_repository: Arc<dyn AgentsRepository>,
+    services_repository: Arc<dyn ServicesRepository>,
 }
 
 impl StopService {
-    pub fn new(agents_repository: Arc<dyn AgentsRepository>) -> Self {
-        return Self { agents_repository };
+    pub fn new(
+        agents_repository: Arc<dyn AgentsRepository>,
+        services_repository: Arc<dyn ServicesRepository>,
+    ) -> Self {
+        return Self {
+            agents_repository,
+            services_repository,
+        };
+    }
+
+    pub async fn stop_service_only_ids(
+        &self,
+        service_id: String,
+        agent_id: String,
+    ) -> Result<(), String> {
+        let service_locked = self
+            .services_repository
+            .get_service(service_id.clone())
+            .await
+            .map_err(|e| format!("Failed to get the service's infos: {e}"))?
+            .ok_or(format!("Service with id {service_id} not found"))?;
+
+        let service = service_locked.lock().await;
+
+        let stop_commands = service.stop_commands.clone();
+        let timeout = service.stop_timeout;
+
+        self.stop_service(agent_id, service_id, stop_commands, timeout)
+            .await
     }
 
     pub async fn stop_service(

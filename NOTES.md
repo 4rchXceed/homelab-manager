@@ -16,4 +16,8 @@
 - [x] When a dependant service doesn't have any assigned agent, DO NOT regenerate it!!
 
 ## Things I want to add
+- [ ] Instead of security:regenerate-certs, create a rotate command that will automatically send it to the agents
 - [ ] A "troubleshooting utils" that works like generators, but instead of generating a config, it runs a command on the host machine (or inside a container) and returns the output. This would be useful for debugging issues with services.
+
+## Unmade choices
+- [ ] Should I do a "build" command that can build the services and can be called with service:build?

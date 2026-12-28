@@ -129,7 +129,7 @@ async fn setup() -> (
         reload,
     );
 
-    let stop_service = StopService::new(agent_repo.clone());
+    let stop_service = StopService::new(agent_repo.clone(), service_repo.clone());
 
     let start_service = StartService::new(service_repo.clone(), agent_repo.clone());
 

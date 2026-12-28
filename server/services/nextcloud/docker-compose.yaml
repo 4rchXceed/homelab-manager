@@ -12,6 +12,7 @@ services:
       - "nextcloud-redis"
     volumes:
       - "./nextcloud-datas:/var/www/html"
+      - ./db.config.php:/var/www/html/config/db.config.php
     ports:
       - "${NEXTCLOUD_NET_PORT}:80"
     environment:

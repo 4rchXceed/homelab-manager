@@ -143,6 +143,14 @@ impl InMemoryServicesRepository {
 
 #[async_trait]
 impl ServicesRepository for InMemoryServicesRepository {
+    async fn list_services(&self) -> Vec<String> {
+        let services = self.services.read().await;
+
+        let service_ids = services.keys().cloned().collect::<Vec<String>>();
+
+        return service_ids;
+    }
+
     async fn ensure_services(
         &self,
         services: HashMap<String, ServiceConfig>,

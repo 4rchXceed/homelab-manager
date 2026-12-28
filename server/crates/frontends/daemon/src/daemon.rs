@@ -133,6 +133,8 @@ impl Daemon {
             unassign_usecase,
             sync_services_folder,
             regenerate_service_usecase,
+            start_service,
+            stop_service,
         ) = usecases_init(
             &services_db,
             reloadables,
@@ -152,8 +154,13 @@ impl Daemon {
             &assign_usecase,
             &unassign_usecase,
             &sync_services_folder,
-            &user_vars_db,
             &regenerate_service_usecase,
+            &start_service,
+            &stop_service,
+            &user_vars_db,
+            &services_repo,
+            &agent_repo,
+            &services_db,
         )
         .await;
 

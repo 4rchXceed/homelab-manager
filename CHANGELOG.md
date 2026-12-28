@@ -440,3 +440,11 @@ var:set var:get and var:list commands + services:folder-sync command
 - Added var:get command to get a variable value from the CLI
 - Added var:list command to list all variables from the CLI
 - Bugfixes + code improvements
+
+## LAST: b5ff50ca6fae9db041141297253569fef7181fc1
+Added service:regenerate command + service:run command + homelab:info command + bugfixes
+- Fixed a bug with .sample copy
+- Added a new command: service:regenerate to regenerate a service on demand
+- Added a new command: service:run that allows to run commands on a service (like the old exec:raw service command, but with a little bit more safety)
+- Added a new command: homelab:info that gives an overview of the homelab (agents and services)
+- Bugfixes + code improvements

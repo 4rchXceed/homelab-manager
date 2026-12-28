@@ -4,6 +4,11 @@ commands:
  # Make sure the nextcloud service is up and running before executing the command to set the logging level
   - docker compose up -d
   - |
+    until docker compose exec -T -e MYSQL_PWD="$ARG0" db mariadb-admin -uroot ping --silent; do
+        echo "Waiting for MariaDB..."
+        sleep 2
+    done
+
     docker compose exec -T -e MYSQL_PWD="$ARG0" db mariadb -uroot <<EOF
     CREATE USER IF NOT EXISTS 'nextcloud'@'192.168.1.249' IDENTIFIED BY '${ARG1}';
     GRANT ALL PRIVILEGES ON nextcloud.* TO 'nextcloud'@'192.168.1.249';

@@ -24,15 +24,16 @@ pub async fn copy_sample_file(
         Path::new(&config.service_folder).join(&service)
     };
 
-    let file_path = service_path.join(file_name);
+    let mut sample_file_path = service_path.join(file_name.clone());
 
-    let sample_file_path = file_path.with_extension("sample");
+    sample_file_path.add_extension("sample");
+
     if !sample_file_path.exists() {
         return Err(CopySampleError::SampleFileNotFound(
             sample_file_path.display().to_string(),
         ));
     }
-    copy(sample_file_path, file_path)
+    copy(sample_file_path, service_path.join(file_name))
         .await
         .map_err(|e| CopySampleError::FailedToCopySampleFile(e.to_string()))?;
 

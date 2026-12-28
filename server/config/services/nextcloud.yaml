@@ -3,6 +3,20 @@ datas:
   - nextcloud-datas
 
 config_files:
+  - path: db.config.php
+    reload_cmd: []
+    generators:
+      - name: set_db_password
+        args:
+          - _import: ../variables/sysadmin_password.yaml
+      - name: set_db_port
+        args:
+          - _import: ../variables/db_net_port.yaml
+      - name: set_db_ip
+        args:
+          - type: ip_var
+            get: database
+            required: true
   - path: .env
     reload_timeout: 1000s
     generators:

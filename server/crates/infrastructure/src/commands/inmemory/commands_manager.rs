@@ -1,17 +1,23 @@
 use std::{collections::HashMap, sync::Arc};
 
 use application::{
-    agent::usecases::sync_services_folder::ServicesFolderSync,
+    agent::{
+        repositories::agents_repository::AgentsRepository,
+        usecases::sync_services_folder::ServicesFolderSync,
+    },
     commands::{
         cmd_context::CmdContext,
         repositories::{command::Command, commands_manager::CommandsManager},
     },
-    database::repositories::user_vars_db::UserVarsDb,
+    database::repositories::{services_db::ServicesDb, user_vars_db::UserVarsDb},
     generic::usecases::reloader::ConfigReloader,
     interactions::repositories::user_context::UserContext,
-    services::usecases::{
-        assign_service::AssignService, regenerate::RegenerateService,
-        unassign_service::UnassignService,
+    services::{
+        repositories::services_repository::ServicesRepository,
+        usecases::{
+            assign_service::AssignService, regenerate::RegenerateService, start::StartService,
+            stop::StopService, unassign_service::UnassignService,
+        },
     },
 };
 use async_trait::async_trait;
@@ -25,8 +31,13 @@ pub struct InMemoryCommandsManager {
     assign_service: Arc<AssignService>,
     unassign_service: Arc<UnassignService>,
     sync_services_folder: Arc<ServicesFolderSync>,
-    user_vars_db: Arc<dyn UserVarsDb>,
     regenerate_service: Arc<RegenerateService>,
+    start_service: Arc<StartService>,
+    stop_service: Arc<StopService>,
+    services_repo: Arc<dyn ServicesRepository>,
+    agents_repo: Arc<dyn AgentsRepository>,
+    user_vars_db: Arc<dyn UserVarsDb>,
+    services_db: Arc<dyn ServicesDb>,
 }
 
 impl InMemoryCommandsManager {
@@ -39,6 +50,11 @@ impl InMemoryCommandsManager {
         sync_services_folder: Arc<ServicesFolderSync>,
         user_vars_db: Arc<dyn UserVarsDb>,
         regenerate_service: Arc<RegenerateService>,
+        start_service: Arc<StartService>,
+        stop_service: Arc<StopService>,
+        services_repo: Arc<dyn ServicesRepository>,
+        agents_repo: Arc<dyn AgentsRepository>,
+        services_db: Arc<dyn ServicesDb>,
     ) -> Self {
         Self {
             commands_map: Arc::new(RwLock::new(HashMap::new())),
@@ -50,6 +66,11 @@ impl InMemoryCommandsManager {
             sync_services_folder,
             user_vars_db,
             regenerate_service,
+            start_service,
+            stop_service,
+            services_repo,
+            agents_repo,
+            services_db,
         }
     }
 }
@@ -118,13 +139,18 @@ impl CommandsManager for InMemoryCommandsManager {
                     let context = CmdContext {
                         user_context: user_context.clone(),
                         get_config_path: self.get_config_path,
+                        get_env_path: self.get_env_path,
                         config_reloader: self.config_reloader.clone(),
                         service_assign: self.assign_service.clone(),
                         service_unassign: self.unassign_service.clone(),
                         sync_services_folder: self.sync_services_folder.clone(),
                         user_vars_db: self.user_vars_db.clone(),
                         regenerate_service: self.regenerate_service.clone(),
-                        get_env_path: self.get_env_path,
+                        start_service: self.start_service.clone(),
+                        stop_service: self.stop_service.clone(),
+                        services_repo: self.services_repo.clone(),
+                        agents_repo: self.agents_repo.clone(),
+                        services_db: self.services_db.clone(),
                     };
 
                     let result = command.execute(&context, args.to_vec()).await;

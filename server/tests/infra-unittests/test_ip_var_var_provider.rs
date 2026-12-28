@@ -136,7 +136,7 @@ async fn setup() -> (TempDir, Arc<dyn VarProvider>, AssignService) {
         reload,
     );
 
-    let stop_service = StopService::new(agent_repository.clone());
+    let stop_service = StopService::new(agent_repository.clone(), services_repository.clone());
     let start_service = StartService::new(services_repository.clone(), agent_repository.clone());
 
     let assign = AssignService::new(

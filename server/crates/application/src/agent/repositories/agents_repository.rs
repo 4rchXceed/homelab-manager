@@ -17,5 +17,5 @@ pub trait AgentsRepository: Send + Sync {
     async fn remove_agent_net(&self, id: String);
     async fn get_agent_from_id(&self, id_str: String) -> Option<Agent>;
     async fn disable_agent(&self, id_str: String) -> Result<(), String>;
-    async fn get_all_agents(&self) -> Result<Vec<String>, String>;
+    async fn get_all_agents(&self) -> Vec<String>;
 }
