@@ -13,4 +13,8 @@ pub trait ServicesDb: Send + Sync {
     ) -> Result<(), String>;
 
     async fn disable_service(&self, service_id: String) -> Result<(), String>;
+
+    async fn is_service_dirty(&self, service_id: String) -> Result<bool, String>;
+
+    async fn set_service_dirty(&self, service_id: String, dirty: bool) -> Result<(), String>;
 }

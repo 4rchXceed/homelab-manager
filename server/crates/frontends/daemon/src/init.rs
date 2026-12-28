@@ -270,6 +270,7 @@ pub fn usecases_init(
 
     let regenerate_service_usecase = RegenerateService::new(
         services_repo.clone(),
+        services_db.clone(),
         agent_repo.clone(),
         generate_usecase,
         reload,

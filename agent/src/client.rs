@@ -55,7 +55,7 @@ impl Client {
     }
 
     pub async fn run(&mut self) -> Result<(), ClientRuntimeError> {
-        info!("Server starting...");
+        info!("Agent starting...");
 
         self.connect_to_server().await?;
 
@@ -116,7 +116,7 @@ impl Client {
     }
 
     pub async fn connect_to_server(&mut self) -> Result<(), ClientRuntimeError> {
-        info!("Connecting to server");
+        info!("Connecting to server...");
 
         let connector = create_tls_client(self.config.certificate_path.clone())
             .map_err(|e| ClientRuntimeError::net_init(NetInitError::TlsCreationError(e)))?;

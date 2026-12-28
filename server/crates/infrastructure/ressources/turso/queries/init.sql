@@ -16,6 +16,7 @@ CREATE TABLE service (
     sync_storage_id_str VARCHAR(100),
     last_sync TIMESTAMP,
     sync_time INTEGER,
+    dirty BOOLEAN NOT NULL DEFAULT FALSE,
     disabled BOOLEAN NOT NULL DEFAULT FALSE
 ) STRICT;
 

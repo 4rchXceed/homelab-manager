@@ -122,9 +122,8 @@ impl FileServerProvider for RCloneFileServer {
         let mut elapsed = Duration::new(0, 0);
 
         loop {
-            if elapsed > timeout {
-                return Err(FileServerErrors::TimeoutError.to_string());
-            }
+            sleep(Duration::from_millis(500)).await;
+            elapsed += Duration::from_millis(500);
 
             trace!("Checking if file server is started...");
 
@@ -140,8 +139,9 @@ impl FileServerProvider for RCloneFileServer {
                 return Ok(());
             }
 
-            sleep(Duration::from_millis(500)).await;
-            elapsed += Duration::from_millis(500);
+            if elapsed > timeout {
+                return Err(FileServerErrors::TimeoutError.to_string());
+            }
         }
     }
 }

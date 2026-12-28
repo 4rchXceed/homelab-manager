@@ -425,3 +425,9 @@ Example homelab config + service start + unittests for config db
 - Unittests for config db
 - Added an example homelab with a fully-featured Nextcloud service (with a separate database)
 - Bugfixes + code improvements
+
+## LAST: 9e48ca6182df8cb86b6afe9a0e874ac90b6449f2
+Bugfixes + Dirty service implementation
+- Implemented a dirty service system: prevents moving a service to another agent if the service is dirty (half regenerated)
+- Moved sql files into subfolders
+- Bugfixes + code improvements

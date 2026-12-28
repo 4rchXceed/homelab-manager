@@ -39,7 +39,7 @@ use crate::common::{
     generate_context::PanicContext,
     generate_db::{generate_db, load_yaml},
     load_config::load_config,
-    panic_agent_conn::PanicAgentConnection,
+    testing_agent_conn::TestingAgentConnection,
 };
 
 const YAML_OK: &str = "
@@ -89,7 +89,7 @@ async fn setup() -> (TempDir, Arc<dyn VarProvider>, AssignService) {
     agent_repository
         .set_agents_net(
             String::from("test-agent"),
-            Arc::new(PanicAgentConnection::new()),
+            Arc::new(TestingAgentConnection::new()),
         )
         .await
         .expect("Failed to set agent's net");
@@ -130,6 +130,7 @@ async fn setup() -> (TempDir, Arc<dyn VarProvider>, AssignService) {
 
     let regenerate = RegenerateService::new(
         services_repository.clone(),
+        services_db.clone(),
         agent_repository.clone(),
         generate,
         reload,
@@ -170,6 +171,7 @@ async fn test_success() {
             String::from("test_service"),
             String::from("test-agent"),
             Arc::new(PanicContext::new()),
+            false,
         )
         .await
         .expect("Failed to assign service");

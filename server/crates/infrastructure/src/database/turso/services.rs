@@ -62,7 +62,7 @@ impl TursoServicesDb {
         conn: Connection,
         service: ServiceConfig,
     ) -> Result<Service, String> {
-        conn.execute(sql!(insert_service), (service.id.clone(),))
+        conn.execute(sql!(service=>insert_service), (service.id.clone(),))
             .await
             .map_err(|e| e.to_string())?;
 
@@ -79,7 +79,7 @@ impl TursoServicesDb {
 
     async fn service_exists(&self, conn: Connection, service_id: String) -> Result<bool, String> {
         let mut rows = conn
-            .query(sql!(get_service_fields), (service_id,))
+            .query(sql!(service=>get_service_fields), (service_id,))
             .await
             .map_err(|e| e.to_string())?;
 
@@ -100,7 +100,7 @@ impl ServicesDb for TursoServicesDb {
             .map_err(|e| e.to_string())?;
 
         let mut rows = conn
-            .query(sql!(get_service_fields), (service.id.clone(),))
+            .query(sql!(service=>get_service_fields), (service.id.clone(),))
             .await
             .map_err(|e| e.to_string())?;
 
@@ -132,7 +132,7 @@ impl ServicesDb for TursoServicesDb {
         let agent_host_id = match agent_host_id {
             Some(agent_host_id) => {
                 let mut rows = conn
-                    .query(sql!(get_agent_db_id), (agent_host_id.clone(),))
+                    .query(sql!(agent=>get_agent_db_id), (agent_host_id.clone(),))
                     .await
                     .map_err(|e| e.to_string())?;
 
@@ -155,9 +155,12 @@ impl ServicesDb for TursoServicesDb {
             return Err(String::from("Service not found"));
         }
 
-        conn.execute(sql!(update_service_agent_id), (agent_host_id, service_id))
-            .await
-            .map_err(|e| e.to_string())?;
+        conn.execute(
+            sql!(service=>update_service_agent_id),
+            (agent_host_id, service_id),
+        )
+        .await
+        .map_err(|e| e.to_string())?;
 
         return Ok(());
     }
@@ -168,10 +171,45 @@ impl ServicesDb for TursoServicesDb {
             .create_connection()
             .map_err(|e| e.to_string())?;
 
-        conn.execute(sql!(disable_service), (service_id,))
+        conn.execute(sql!(service=>disable_service), (service_id,))
             .await
             .map_err(|e| e.to_string())?;
 
         Ok(())
+    }
+
+    async fn is_service_dirty(&self, service_id: String) -> Result<bool, String> {
+        let conn = self
+            .connection
+            .create_connection()
+            .map_err(|e| e.to_string())?;
+
+        let mut rows = conn
+            .query(sql!(service=>is_service_dirty), (service_id,))
+            .await
+            .map_err(|e| e.to_string())?;
+
+        let row = rows
+            .next()
+            .await
+            .map_err(|e| e.to_string())?
+            .ok_or("Service not found in database")?;
+
+        let dirty = row.get::<bool>(0).map_err(|e| e.to_string())?;
+
+        return Ok(dirty);
+    }
+
+    async fn set_service_dirty(&self, service_id: String, dirty: bool) -> Result<(), String> {
+        let conn = self
+            .connection
+            .create_connection()
+            .map_err(|e| e.to_string())?;
+
+        conn.execute(sql!(service=>set_service_is_dirty), (dirty, service_id))
+            .await
+            .map_err(|e| e.to_string())?;
+
+        return Ok(());
     }
 }

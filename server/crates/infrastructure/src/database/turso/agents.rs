@@ -28,7 +28,7 @@ impl AgentsDb for TursoAgentsDb {
             .map_err(|e| e.to_string())?;
 
         let mut rows = conn
-            .query(sql!(get_reverse_api_key), (agent_id,))
+            .query(sql!(agent=>get_reverse_api_key), (agent_id,))
             .await
             .map_err(|e| e.to_string())?;
 
@@ -55,7 +55,7 @@ impl AgentsDb for TursoAgentsDb {
             let reverse_api_key = Uuid::new_v4().to_string();
 
             conn.execute(
-                sql!(insert_agent),
+                sql!(agent=>insert_agent),
                 (agent_id.clone(), reverse_api_key.clone()),
             )
             .await
@@ -71,7 +71,7 @@ impl AgentsDb for TursoAgentsDb {
             .create_connection()
             .map_err(|e| e.to_string())?;
 
-        conn.execute(sql!(disable_agent), (agent_id,))
+        conn.execute(sql!(agent=>disable_agent), (agent_id,))
             .await
             .map_err(|e| e.to_string())?;
 

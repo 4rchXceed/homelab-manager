@@ -25,7 +25,7 @@ impl ConfigDb for TursoConfigDb {
     async fn get_last_config(&self) -> Result<Option<String>, String> {
         let mut last_config = self
             .database_conn
-            .fetch(sql!(get_last_config_raw), ())
+            .fetch(sql!(config=>get_last_config_raw), ())
             .await
             .map_err(|e| format!("Failed to fetch last config: {e}"))?;
 
@@ -45,7 +45,7 @@ impl ConfigDb for TursoConfigDb {
     async fn compare_configs(&self, new_config: &Config) -> Result<ConfigCompareResult, String> {
         let mut last_config = self
             .database_conn
-            .fetch(sql!(get_last_config_compareval), ())
+            .fetch(sql!(config=>get_last_config_compareval), ())
             .await
             .map_err(|e| format!("Failed to query last config from database: {}", e))?;
 
@@ -84,7 +84,10 @@ impl ConfigDb for TursoConfigDb {
             .map_err(|e| format!("Failed to serialize config: {}", e))?;
 
         self.database_conn
-            .execute(sql!(set_last_config), (serialized_config, new_config_raw))
+            .execute(
+                sql!(config=>set_last_config),
+                (serialized_config, new_config_raw),
+            )
             .await
             .map_err(|e| format!("Failed to update config in database: {}", e))?;
 

@@ -28,7 +28,7 @@ impl BackupsDb for TursoBackupsDb {
         let conn = self.conn.create_connection().map_err(|e| e.to_string())?;
 
         let mut rows = conn
-            .query(sql!(get_backups_for_service), (service_id.clone(),))
+            .query(sql!(backup=>get_backups_for_service), (service_id.clone(),))
             .await
             .map_err(|e| e.to_string())?;
 
@@ -52,7 +52,7 @@ impl BackupsDb for TursoBackupsDb {
         }
 
         let mut service_id_rows = conn
-            .query(sql!(get_service_id), (service_id.clone(),))
+            .query(sql!(service=>get_service_id), (service_id.clone(),))
             .await
             .map_err(|e| format!("Could not get the service's id: {e}"))?;
 
@@ -74,7 +74,7 @@ impl BackupsDb for TursoBackupsDb {
             );
 
             conn.execute(
-                sql!(insert_backup),
+                sql!(backup=>insert_backup),
                 (backup_config.id.clone(), service_id_db),
             )
             .await

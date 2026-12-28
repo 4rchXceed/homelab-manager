@@ -5,6 +5,7 @@ use log::trace;
 
 use crate::{
     agent::repositories::agents_repository::AgentsRepository,
+    database::repositories::services_db::ServicesDb,
     generators::usecases::generate::GenerateConfig,
     interactions::repositories::user_context::UserContext,
     net::repositories::agent_connection::AgentConnection,
@@ -17,6 +18,7 @@ use crate::{
 #[derive(Clone)]
 pub struct RegenerateService {
     services_repo: Arc<dyn ServicesRepository>,
+    services_db: Arc<dyn ServicesDb>,
     agents: Arc<dyn AgentsRepository>,
     generate: GenerateConfig,
     reload_service: ReloadService,
@@ -25,12 +27,14 @@ pub struct RegenerateService {
 impl RegenerateService {
     pub fn new(
         services_repo: Arc<dyn ServicesRepository>,
+        services_db: Arc<dyn ServicesDb>,
         agents: Arc<dyn AgentsRepository>,
         generate: GenerateConfig,
         reload_service: ReloadService,
     ) -> Self {
         return Self {
             services_repo,
+            services_db,
             agents,
             generate,
             reload_service,
@@ -43,6 +47,49 @@ impl RegenerateService {
         &self,
         service_id: String,
         user_context: Arc<dyn UserContext>,
+    ) -> Result<(), RegenerateServicesRepositoryError> {
+        let result = self.regenerate_internal(&service_id, &user_context).await;
+
+        match result {
+            Ok(_) => {
+                trace!("Service {service_id} regenerated successfully!");
+
+                self.services_db
+                    .set_service_dirty(service_id.clone(), false)
+                    .await
+                    .map_err(|e| {
+                        RegenerateServicesRepositoryError::FailedToMarkServiceAsClean(
+                            service_id.clone(),
+                            e,
+                        )
+                    })?;
+
+                Ok(())
+            }
+            Err(e) => {
+                trace!(
+                    "Failed to regenerate service {service_id}: {e}... marking service as dirty"
+                );
+
+                self.services_db
+                    .set_service_dirty(service_id.clone(), true)
+                    .await
+                    .map_err(|e| {
+                        RegenerateServicesRepositoryError::FailedToMarkServiceAsDirty(
+                            service_id.clone(),
+                            e,
+                        )
+                    })?;
+
+                Err(e)
+            }
+        }
+    }
+
+    async fn regenerate_internal(
+        &self,
+        service_id: &String,
+        user_context: &Arc<dyn UserContext>,
     ) -> Result<(), RegenerateServicesRepositoryError> {
         trace!("Regenerating service {service_id}");
 
@@ -76,7 +123,7 @@ impl RegenerateService {
         )?;
 
         for config_file in &service_found.lock().await.config_files {
-            self.regenerate_one_service(
+            self.regenerate_one_config_file(
                 &service_id,
                 &agent_id,
                 &net_agent,
@@ -89,7 +136,7 @@ impl RegenerateService {
         return Ok(());
     }
 
-    async fn regenerate_one_service(
+    async fn regenerate_one_config_file(
         &self,
         service_id: &String,
         agent_id: &String,

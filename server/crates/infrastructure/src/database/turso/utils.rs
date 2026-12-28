@@ -7,4 +7,11 @@ macro_rules! sql {
             ".sql"
         ))
     };
+    ($folder:expr=>$file:expr) => {
+        include_str!(concat!(
+            "../../../ressources/turso/queries/",
+            concat!(stringify!($folder), "/", stringify!($file)),
+            ".sql"
+        ))
+    };
 }

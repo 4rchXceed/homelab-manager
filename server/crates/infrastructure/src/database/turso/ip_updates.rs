@@ -24,7 +24,7 @@ impl TursoIpUpdatesDb {
         connection: &Connection,
     ) -> Result<Option<u64>, String> {
         let mut rows = connection
-            .query(sql!(get_service_id), (service_id_str,))
+            .query(sql!(service=>get_service_id), (service_id_str,))
             .await
             .map_err(|e| e.to_string())?;
 
@@ -43,7 +43,10 @@ impl TursoIpUpdatesDb {
         connection: &Connection,
     ) -> Result<Vec<(String, u64)>, String> {
         let mut rows = connection
-            .query(sql!(get_ip_update_dependencies), (ip_dependency_id,))
+            .query(
+                sql!(ip_deps=>get_ip_update_dependencies),
+                (ip_dependency_id,),
+            )
             .await
             .map_err(|e| e.to_string())?;
 
@@ -108,14 +111,14 @@ impl IpUpdatesDb for TursoIpUpdatesDb {
             ))?;
 
         // Remove existing dependencies
-        conn.execute(sql!(rm_all_ip_deps), (service_trigger_id,))
+        conn.execute(sql!(ip_deps=>rm_all_ip_deps), (service_trigger_id,))
             .await
             .map_err(|e| format!("Failed to remove existing dependencies: {}", e))?;
 
         // Insert new dependencies
         for service_id in dependencies {
             let mut rows = conn
-                .query(sql!(get_service_id), (service_id.clone(),))
+                .query(sql!(service=>get_service_id), (service_id.clone(),))
                 .await
                 .map_err(|e| format!("Failed to get service id for {}: {}", service_id, e))?;
 
@@ -131,7 +134,7 @@ impl IpUpdatesDb for TursoIpUpdatesDb {
                 .get(0)
                 .map_err(|e| format!("Failed to get service id from row: {}", e))?;
 
-            conn.execute(sql!(add_ip_dep), (service_trigger_id, service_id))
+            conn.execute(sql!(ip_deps=>add_ip_dep), (service_trigger_id, service_id))
                 .await
                 .map_err(|e| format!("Failed to insert dependency: {}", e))?;
         }

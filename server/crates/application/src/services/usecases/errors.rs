@@ -18,4 +18,8 @@ pub enum RegenerateServicesRepositoryError {
     FailedToGetAgentForService(String, String),
     #[error("Failed to get service {0}: {1}")]
     FailedToGetService(String, String),
+    #[error("Failed to mark service {0} as dirty: {1}")]
+    FailedToMarkServiceAsDirty(String, String),
+    #[error("Failed to mark service {0} as clean: {1}")]
+    FailedToMarkServiceAsClean(String, String),
 }

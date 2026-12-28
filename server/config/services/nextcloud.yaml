@@ -4,6 +4,7 @@ datas:
 
 config_files:
   - path: .env
+    reload_timeout: 1000s
     generators:
       - name: set_db_password
         args:

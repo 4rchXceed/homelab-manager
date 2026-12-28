@@ -1,14 +1,16 @@
 services:
   db:
-      image: "mariadb:lts"
-      restart: "always"
-      command: "--transaction-isolation=READ-COMMITTED"
-      volumes:
-        - "./db-datas:/var/lib/mysql"
-      ports:
-        - "${DB_NET_PORT}:3306"
-      environment:
-        MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD}"
-        MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
-        MYSQL_DATABASE: "nextcloud"
-        MYSQL_USER: "nextcloud"
+    image: "mariadb:lts"
+    restart: "always"
+    command:
+      - --transaction-isolation=READ-COMMITTED
+      - --bind-address=0.0.0.0
+    volumes:
+      - "./db-datas:/var/lib/mysql"
+    ports:
+      - "${DB_NET_PORT}:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD}"
+      MYSQL_PASSWORD: "${MYSQL_PASSWORD}"
+      MYSQL_DATABASE: "nextcloud"
+      MYSQL_USER: "nextcloud"

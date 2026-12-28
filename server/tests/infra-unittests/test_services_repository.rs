@@ -123,6 +123,7 @@ async fn setup() -> (
 
     let generate = RegenerateService::new(
         service_repo.clone(),
+        services_db.clone(),
         agent_repo.clone(),
         generate_config,
         reload,
@@ -200,6 +201,7 @@ async fn test_assign_to() {
             String::from("test_service"),
             String::from("test-agent"),
             Arc::new(PanicContext::new()),
+            false,
         )
         .await
         .expect("Failed to run assign / reload service");
@@ -207,7 +209,7 @@ async fn test_assign_to() {
     let sent_messages = test_agent.get_sent().await;
 
     // 1 for the generation, 1 for the reload
-    assert_eq!(sent_messages.len(), 2);
+    assert_eq!(sent_messages.len(), 3);
 
     match sent_messages[0].clone() {
         ServerToAgentMsg::GenerateConfig {

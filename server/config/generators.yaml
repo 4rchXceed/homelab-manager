@@ -13,3 +13,5 @@ set_nextcloud_port:
   _import: ./generators/set_nextcloud_port.yaml
 set_nextcloud_logging:
   _import: ./generators/set_nextcloud_logging.yaml
+set_db_allow_network_connection:
+  _import: ./generators/set_db_allow_network_connection.yaml

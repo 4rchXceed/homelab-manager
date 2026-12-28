@@ -10,3 +10,4 @@ services:
 
 agents:
   - _import: ./agents/main.yaml
+  - _import: ./agents/cloud.yaml

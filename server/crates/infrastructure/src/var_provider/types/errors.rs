@@ -29,7 +29,7 @@ pub enum VariableProviderError {
     )]
     IpVarDefaultIpRequiredIfNotRequired(String),
     #[error(
-        "Variable: 'ip_var', agent is not assigned to the service: '{0}'. Please ensure that the service is currently running in an agent (running => assigned). If you want to avoid this error, you can set 'required' to false and provide a 'default_ip' value."
+        "Variable: 'ip_var', no agent is assigned to the service: '{0}'. Please ensure that the service is currently running on an agent (running => assigned). If you want to avoid this error, you can set 'required' to false and provide a 'default_ip' value."
     )]
     IpVarAgentNotAssigned(String),
     #[error("Variable: 'ip_var', agent with id: '{0}' not found.")]

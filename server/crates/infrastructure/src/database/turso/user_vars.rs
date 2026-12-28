@@ -24,7 +24,7 @@ impl TursoUserVarsDb {
         connection: &Connection,
     ) -> Result<Option<u64>, String> {
         let mut rows = connection
-            .query(sql!(get_var_id), (id_str,))
+            .query(sql!(user_var=>get_var_id), (id_str,))
             .await
             .map_err(|e| e.to_string())?;
 
@@ -45,7 +45,7 @@ impl TursoUserVarsDb {
         connection: &Connection,
     ) -> Result<Vec<(String, u64)>, String> {
         let mut rows = connection
-            .query(sql!(get_var_dependencies), (user_var_id,))
+            .query(sql!(user_var=>get_var_dependencies), (user_var_id,))
             .await
             .map_err(|e| e.to_string())?;
 
@@ -70,13 +70,13 @@ impl TursoUserVarsDb {
             .map_err(|e| e.to_string())?;
 
         if self.value_exists(var_id.clone()).await? {
-            conn.execute(sql!(update_user_var_value), (value, var_id))
+            conn.execute(sql!(user_var=>update_user_var_value), (value, var_id))
                 .await
                 .map_err(|e| e.to_string())?;
 
             return Ok(());
         } else {
-            conn.execute(sql!(insert_user_var_value), (var_id, value))
+            conn.execute(sql!(user_var=>insert_user_var_value), (var_id, value))
                 .await
                 .map_err(|e| e.to_string())?;
 
@@ -91,7 +91,7 @@ impl TursoUserVarsDb {
             .map_err(|e| e.to_string())?;
 
         let mut rows = conn
-            .query(sql!(get_user_var_value), (var_id.clone(),))
+            .query(sql!(user_var=>get_user_var_value), (var_id.clone(),))
             .await
             .map_err(|e| e.to_string())?;
 
@@ -114,7 +114,7 @@ impl UserVarsDb for TursoUserVarsDb {
             .map_err(|e| e.to_string())?;
 
         let mut rows = conn
-            .query(sql!(get_user_var_value), (var_id.clone(),))
+            .query(sql!(user_var=>get_user_var_value), (var_id.clone(),))
             .await
             .map_err(|e| e.to_string())?;
 
@@ -199,14 +199,14 @@ impl UserVarsDb for TursoUserVarsDb {
         };
 
         // Remove existing dependencies
-        conn.execute(sql!(rm_all_var_deps), (variable_id,))
+        conn.execute(sql!(user_var=>rm_all_var_deps), (variable_id,))
             .await
             .map_err(|e| format!("Failed to remove existing dependencies: {}", e))?;
 
         // Insert new dependencies
         for service_id in dependencies {
             let mut rows = conn
-                .query(sql!(get_service_id), (service_id.clone(),))
+                .query(sql!(service=>get_service_id), (service_id.clone(),))
                 .await
                 .map_err(|e| format!("Failed to get service id for {}: {}", service_id, e))?;
 
@@ -222,7 +222,7 @@ impl UserVarsDb for TursoUserVarsDb {
                 .get(0)
                 .map_err(|e| format!("Failed to get service id from row: {}", e))?;
 
-            conn.execute(sql!(add_var_dep), (service_id, variable_id))
+            conn.execute(sql!(user_var=>add_var_dep), (service_id, variable_id))
                 .await
                 .map_err(|e| format!("Failed to insert dependency: {}", e))?;
         }

@@ -45,6 +45,7 @@ impl AssignService {
         service_id: String,
         agent_id: String,
         user_context: Arc<dyn UserContext>,
+        force: bool,
     ) -> Result<(), String> {
         let (old_agent_id, stop_commands, stop_timeout) = {
             trace!("Assigning service {service_id} to agent {agent_id}");
@@ -93,6 +94,27 @@ impl AssignService {
                 service.stop_timeout,
             )
         };
+
+        if old_agent_id.is_some() && !force {
+            if self
+                .services_db
+                .is_service_dirty(service_id.clone())
+                .await
+                .map_err(|e| format!("Failed to check if service {service_id} is dirty: {e}"))?
+            {
+                user_context.error_print("The service {service_id} has a half-generated configuration, this will probably cause problems.").await;
+                user_context.error_print("You can do two things:").await;
+                user_context
+                    .error_print("- Fix and regenerate the configuration with service:regenerate {service_id}")
+                    .await;
+                user_context
+                    .error_print("- Or use a force flag if the command you used supports it (not recommended as it may prevent the old agent from stopping the service properly)").await;
+
+                return Err(format!(
+                    "Service {service_id} has a half-generated configuration, please fix it before reassigning it to another agent"
+                ));
+            }
+        }
 
         self.generate
             .regenerate(service_id.clone(), user_context.clone())

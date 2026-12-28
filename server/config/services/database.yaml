@@ -14,3 +14,7 @@ config_files:
       - name: set_db_port
         args:
           - _import: ../variables/db_net_port.yaml
+      - name: set_db_allow_network_connection
+        args:
+          - _import: ../variables/sysadmin_password.yaml
+          - _import: ../variables/sysadmin_password.yaml

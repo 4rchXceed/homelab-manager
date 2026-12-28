@@ -4,9 +4,11 @@ use application::net::repositories::agent_connection::{AgentConnection, MessageI
 use async_trait::async_trait;
 use domain::agent::protocol::message::{AgentToServerMsg, ServerToAgentMsg};
 
+#[allow(unused)]
 pub struct PanicAgentConnection {}
 
 impl PanicAgentConnection {
+    #[allow(unused)]
     pub fn new() -> Self {
         Self {}
     }
