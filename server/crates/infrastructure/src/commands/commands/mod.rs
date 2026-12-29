@@ -1,5 +1,7 @@
 pub mod cli_test;
 pub mod config_reload;
+pub mod config_runtime;
+pub mod daemon_stop;
 pub mod homelab_info;
 pub mod service_assign;
 pub mod service_regenerate;

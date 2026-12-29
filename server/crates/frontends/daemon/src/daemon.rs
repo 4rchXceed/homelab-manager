@@ -135,6 +135,7 @@ impl Daemon {
             regenerate_service_usecase,
             start_service,
             stop_service,
+            runtime_config_manager,
         ) = usecases_init(
             &services_db,
             reloadables,
@@ -157,6 +158,7 @@ impl Daemon {
             &regenerate_service_usecase,
             &start_service,
             &stop_service,
+            &runtime_config_manager,
             &user_vars_db,
             &services_repo,
             &agent_repo,

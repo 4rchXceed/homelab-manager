@@ -21,3 +21,17 @@
 
 ## Unmade choices
 - [ ] Should I do a "build" command that can build the services and can be called with service:build?
+
+## Short overview TODO
+P => Priority
+- [ ] runtime config. P=1
+- [ ] sync system. P=1
+- [ ] backup system. P=2
+- [ ] event system (was called "emergency procedure system" in the past). P=2
+- [ ] Troubleshooting utils. P=2
+- [ ] Load balencing system (options for nginx, and more... and maybe a custom user-defined one, probably via a config and pre-defined templates). P=3
+- [ ] Health check system (services and agents). P=3
+
+## Projects for backup / sync
+https://github.com/rustic-rs/rustic -> backups
+https://syncthing.net -> sync, the user will provide the creds & addr for the daemon

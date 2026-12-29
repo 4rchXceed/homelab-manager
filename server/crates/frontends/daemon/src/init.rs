@@ -26,7 +26,8 @@ use application::{
         repositories::services_repository::ServicesRepository,
         usecases::{
             assign_service::AssignService, regenerate::RegenerateService, reload::ReloadService,
-            start::StartService, stop::StopService, unassign_service::UnassignService,
+            runtime_config_manager::RuntimeConfigManager, start::StartService, stop::StopService,
+            unassign_service::UnassignService,
         },
     },
     var_provider::{
@@ -41,6 +42,7 @@ use infrastructure::{
     commands::{
         commands::{
             cli_test::CliTestCommand, config_reload::ConfigReloadCommand,
+            config_runtime::ConfigRuntimeCommand, daemon_stop::DaemonStopCommand,
             homelab_info::HomelabInfoCommand, service_assign::ServiceAssignCommand,
             service_regenerate::ServiceRegenerateCommand, service_run::ServiceRunCommand,
             service_unassign::ServiceUnassignCommand,
@@ -269,6 +271,7 @@ pub fn usecases_init(
     Arc<RegenerateService>,
     Arc<StartService>,
     Arc<StopService>,
+    Arc<RuntimeConfigManager>,
 ) {
     // Usecases
 
@@ -287,7 +290,7 @@ pub fn usecases_init(
         reload,
     );
 
-    let stop_service = StopService::new(agents_repo.clone(), services_repo.clone());
+    let stop_service_usecase = StopService::new(agents_repo.clone(), services_repo.clone());
 
     let update_dependants_usecase = UpdateDependants::new(
         var_provider_registry.clone(),
@@ -301,7 +304,7 @@ pub fn usecases_init(
         services_repo.clone(),
         services_db.clone(),
         regenerate_service_usecase.clone(),
-        stop_service.clone(),
+        stop_service_usecase.clone(),
         start_service.clone(),
         update_dependants_usecase.clone(),
     ));
@@ -309,7 +312,7 @@ pub fn usecases_init(
     let unassign_usecase = UnassignService::new(
         services_repo.clone(),
         services_db.clone(),
-        stop_service.clone(),
+        stop_service_usecase.clone(),
         update_dependants_usecase.clone(),
     );
 
@@ -323,16 +326,26 @@ pub fn usecases_init(
         unassign_usecase.clone(),
     ));
 
+    let stop_service_usecase = Arc::new(stop_service_usecase);
+    let unassign_usecase = Arc::new(unassign_usecase);
+
+    let runtime_config_manager = Arc::new(RuntimeConfigManager::new(
+        services_repo.clone(),
+        assign_usecase.clone(),
+        unassign_usecase.clone(),
+    ));
+
     let sync_services_folder = Arc::new(ServicesFolderSync::new(agents_repo.clone()));
 
     (
         reloader,
         assign_usecase,
-        Arc::new(unassign_usecase),
+        unassign_usecase,
         sync_services_folder,
         Arc::new(regenerate_service_usecase),
         Arc::new(start_service),
-        Arc::new(stop_service),
+        stop_service_usecase,
+        runtime_config_manager,
     )
 }
 
@@ -375,6 +388,7 @@ pub async fn commands_init(
     regenerate_service: &Arc<RegenerateService>,
     start_service: &Arc<StartService>,
     stop_service: &Arc<StopService>,
+    runtime_config_manager: &Arc<RuntimeConfigManager>,
     user_vars_db: &Arc<dyn UserVarsDb>,
     services_repo: &Arc<dyn ServicesRepository>,
     agents_repo: &Arc<dyn AgentsRepository>,
@@ -394,6 +408,7 @@ pub async fn commands_init(
         services_repo.clone(),
         agents_repo.clone(),
         services_db.clone(),
+        runtime_config_manager.clone(),
     ));
 
     commands_manager
@@ -428,6 +443,12 @@ pub async fn commands_init(
         .await;
     commands_manager
         .register_command(Arc::new(HomelabInfoCommand::new()))
+        .await;
+    commands_manager
+        .register_command(Arc::new(DaemonStopCommand::new()))
+        .await;
+    commands_manager
+        .register_command(Arc::new(ConfigRuntimeCommand::new()))
         .await;
 
     commands_manager

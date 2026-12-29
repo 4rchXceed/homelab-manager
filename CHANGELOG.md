@@ -448,3 +448,9 @@ Added service:regenerate command + service:run command + homelab:info command + 
 - Added a new command: service:run that allows to run commands on a service (like the old exec:raw service command, but with a little bit more safety)
 - Added a new command: homelab:info that gives an overview of the homelab (agents and services)
 - Bugfixes + code improvements
+
+## LAST: 1a576ed80f3503ce109ee7c1e0d2cfa5ee371daf
+Added runtime config support with config:runtime
+- Added a new config: runtime config -> allows the user to write down the assignments/state of the services and agents, and then apply it to the homelab with the config:runtime command
+- Added a new command: config:runtime that allows to apply/dump the runtime config to/from the homelab
+- Bugfixes + code improvements

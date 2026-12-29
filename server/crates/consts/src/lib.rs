@@ -36,7 +36,7 @@ pub const DAEMON_PROMPT_ERROR_MESSAGE: &str =
 Here's what you can do to fix this:
 1. Run the daemon in a TTY: terminal or console. Over SSH for example.
 2. Run it in 'reloading' mode, which will only reload things that will never require a user input. You can do this with one of these 3 methods:
-Priority #1 Restart the daemon with the command daemon:restart --mode reload OR create the file /tmp/homelab-manager-mode with the content 'reload' (it needs to be deletable by the user running the daemon)
+Priority #1 Create the file /tmp/homelab-manager-mode with the content 'reload' (it needs to be deletable by the user running the daemon)
 Priority #2 Use the CLI argument '--mode reload'
 Priority #3 Set the environment variable 'HOMELAB_MANAGER_MODE' to 'reload'";
 

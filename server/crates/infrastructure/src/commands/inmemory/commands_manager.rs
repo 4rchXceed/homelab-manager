@@ -15,8 +15,9 @@ use application::{
     services::{
         repositories::services_repository::ServicesRepository,
         usecases::{
-            assign_service::AssignService, regenerate::RegenerateService, start::StartService,
-            stop::StopService, unassign_service::UnassignService,
+            assign_service::AssignService, regenerate::RegenerateService,
+            runtime_config_manager::RuntimeConfigManager, start::StartService, stop::StopService,
+            unassign_service::UnassignService,
         },
     },
 };
@@ -34,6 +35,7 @@ pub struct InMemoryCommandsManager {
     regenerate_service: Arc<RegenerateService>,
     start_service: Arc<StartService>,
     stop_service: Arc<StopService>,
+    runtime_config_manager: Arc<RuntimeConfigManager>,
     services_repo: Arc<dyn ServicesRepository>,
     agents_repo: Arc<dyn AgentsRepository>,
     user_vars_db: Arc<dyn UserVarsDb>,
@@ -55,6 +57,7 @@ impl InMemoryCommandsManager {
         services_repo: Arc<dyn ServicesRepository>,
         agents_repo: Arc<dyn AgentsRepository>,
         services_db: Arc<dyn ServicesDb>,
+        runtime_config_manager: Arc<RuntimeConfigManager>,
     ) -> Self {
         Self {
             commands_map: Arc::new(RwLock::new(HashMap::new())),
@@ -71,6 +74,7 @@ impl InMemoryCommandsManager {
             services_repo,
             agents_repo,
             services_db,
+            runtime_config_manager,
         }
     }
 }
@@ -151,6 +155,7 @@ impl CommandsManager for InMemoryCommandsManager {
                         services_repo: self.services_repo.clone(),
                         agents_repo: self.agents_repo.clone(),
                         services_db: self.services_db.clone(),
+                        runtime_config_manager: self.runtime_config_manager.clone(),
                     };
 
                     let result = command.execute(&context, args.to_vec()).await;

@@ -144,9 +144,9 @@ impl HomelabInfoCommand {
             .await
             .ok_or(format!("Agent '{agent_id}' is not found??"))?;
 
-        let services_running = agents_with_services
-            .get(&agent_id)
-            .ok_or(format!("Agent '{agent_id}' is not found in hashmap??"))?;
+        let empty_vec: Vec<String> = Vec::new();
+
+        let services_running = agents_with_services.get(&agent_id).unwrap_or(&empty_vec);
 
         let agent_net = context.agents_repo.get_agent_net(agent_id.clone()).await;
 

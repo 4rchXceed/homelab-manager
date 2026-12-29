@@ -11,8 +11,9 @@ use crate::{
     services::{
         repositories::services_repository::ServicesRepository,
         usecases::{
-            assign_service::AssignService, regenerate::RegenerateService, start::StartService,
-            stop::StopService, unassign_service::UnassignService,
+            assign_service::AssignService, regenerate::RegenerateService,
+            runtime_config_manager::RuntimeConfigManager, start::StartService, stop::StopService,
+            unassign_service::UnassignService,
         },
     },
 };
@@ -26,6 +27,7 @@ pub struct CmdContext {
     pub regenerate_service: Arc<RegenerateService>,
     pub start_service: Arc<StartService>,
     pub stop_service: Arc<StopService>,
+    pub runtime_config_manager: Arc<RuntimeConfigManager>,
     pub user_vars_db: Arc<dyn UserVarsDb>,
     pub services_repo: Arc<dyn ServicesRepository>,
     pub agents_repo: Arc<dyn AgentsRepository>,
